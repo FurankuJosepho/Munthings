@@ -21,8 +21,11 @@ import {
   Copy,
   Check,
   Sparkles,
+  DollarSign,
 } from 'lucide-react';
-import { STUDIO_IMAGE_PRESETS, BUTTON_PIN_PRICING } from '../data/products.js';
+import { STUDIO_IMAGE_PRESETS } from '../data/products.js';
+import { DEFAULT_PRICING_CONFIG, findProductPricing } from '../data/pricingConfig.js';
+import { PricingManagementTab } from './PricingManagementTab.jsx';
 import { signInWithGoogle, logoutUser } from '../lib/firebase.js';
 import defaultCatalogOptions from '../data/catalogOptions.json';
 
@@ -108,12 +111,14 @@ export const AdminPage = ({
   allProducts = [],
   catalogOptions: externalCatalogOptions,
   onUpdateCatalogOptions,
+  pricingConfig = DEFAULT_PRICING_CONFIG,
+  onUpdatePricingConfig,
 }) => {
   // Login error state
   const [loginError, setLoginError] = useState(null);
   const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
 
-  // Active admin tab: 'addItem', 'addReview', 'manage'
+  // Active admin tab: 'addItem', 'addReview', 'manage', 'pricing'
   const [activeTab, setActiveTab] = useState('addItem');
 
   // Success message toast
@@ -219,20 +224,33 @@ export const AdminPage = ({
     return catLower === 'pins' || catLower === 'button-pin' || labelLower.includes('pin');
   }, [prodCategory, currentCategoryLabel]);
 
-  // Compute official button pin price range based on the currently selected pin sizes
+  // Only reflect what is actually selected in finishes from the available catalog finishes
+  const activeSelectedSurfaces = useMemo(() => {
+    const valid = new Set(catalogOptions.finishes || []);
+    return selectedSurfaces.filter((s) => valid.has(s));
+  }, [selectedSurfaces, catalogOptions.finishes]);
+
+  // Only reflect what is actually selected in sizes from the available catalog sizes
+  const activeSelectedSizes = useMemo(() => {
+    const valid = new Set(catalogOptions.sizes || []);
+    return selectedSizes.filter((sz) => valid.has(sz));
+  }, [selectedSizes, catalogOptions.sizes]);
+
+  // Compute official button pin price range based on the currently selected pin sizes from database pricing
   const officialPinPriceRange = useMemo(() => {
-    const pinSizes = selectedSizes.filter((sz) => BUTTON_PIN_PRICING[sz]);
+    const pinConfig = findProductPricing(pricingConfig, 'pins');
+    const pinSizes = (pinConfig?.sizes || []).filter((s) => activeSelectedSizes.includes(s.name));
     if (pinSizes.length === 0) {
       return '15.00-38.00';
     }
-    const prices = pinSizes.map((sz) => BUTTON_PIN_PRICING[sz].basePrice);
+    const prices = pinSizes.map((s) => s.basePrice);
     const minP = Math.min(...prices);
     const maxP = Math.max(...prices);
     if (minP === maxP) {
       return `${minP.toFixed(2)}`;
     }
     return `${minP.toFixed(2)}-${maxP.toFixed(2)}`;
-  }, [selectedSizes]);
+  }, [activeSelectedSizes, pricingConfig]);
 
   // UI toggle states for adding new options
   const [isAddingCategory, setIsAddingCategory] = useState(false);
@@ -353,12 +371,10 @@ export const AdminPage = ({
 
     try {
       await persistOptions(updated);
-      setSelectedSurfaces((prev) => Array.from(new Set([...prev, trimmed])));
       setNewFinishName('');
       setIsAddingFinish(false);
       showToast(`Finish "${trimmed}" added and synced to Firestore!`);
     } catch (err) {
-      setSelectedSurfaces((prev) => Array.from(new Set([...prev, trimmed])));
       setNewFinishName('');
       setIsAddingFinish(false);
       showToast(`Finish "${trimmed}" saved locally. Update Firestore rules to sync all devices.`);
@@ -408,12 +424,10 @@ export const AdminPage = ({
 
     try {
       await persistOptions(updated);
-      setSelectedSizes((prev) => Array.from(new Set([...prev, trimmed])));
       setNewSizeName('');
       setIsAddingSize(false);
       showToast(`Size "${trimmed}" added and synced to Firestore!`);
     } catch (err) {
-      setSelectedSizes((prev) => Array.from(new Set([...prev, trimmed])));
       setNewSizeName('');
       setIsAddingSize(false);
       showToast(`Size "${trimmed}" saved locally. Update Firestore rules to sync all devices.`);
@@ -517,9 +531,10 @@ export const AdminPage = ({
     setSelectedSizes((prev) => {
       const next = prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size];
       if (isPinCategory && !hasManuallyEditedPrice) {
-        const pinSizes = next.filter((sz) => BUTTON_PIN_PRICING[sz]);
+        const pinConfig = findProductPricing(pricingConfig, 'pins');
+        const pinSizes = (pinConfig?.sizes || []).filter((s) => next.includes(s.name));
         if (pinSizes.length > 0) {
-          const prices = pinSizes.map((sz) => BUTTON_PIN_PRICING[sz].basePrice);
+          const prices = pinSizes.map((s) => s.basePrice);
           const minP = Math.min(...prices);
           const maxP = Math.max(...prices);
           setProdPrice(minP === maxP ? `${minP.toFixed(2)}` : `${minP.toFixed(2)}-${maxP.toFixed(2)}`);
@@ -586,8 +601,8 @@ export const AdminPage = ({
       reviewsCount: 1,
       image: finalImage,
       description: prodDesc.trim() || `Original handmade ${prodName} by Barth's Studio. Made with premium archival materials.`,
-      availableSurfaces: [...selectedSurfaces],
-      availableSizes: [...selectedSizes],
+      availableSurfaces: [...activeSelectedSurfaces],
+      availableSizes: [...activeSelectedSizes],
       inStock: true,
       isCustomAdded: true,
     };
@@ -801,6 +816,18 @@ export const AdminPage = ({
                 <span>Manage Added Items ({customProducts.length + customReviews.length})</span>
               </button>
 
+              <button
+                onClick={() => setActiveTab('pricing')}
+                className={`pb-3 px-3.5 flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === 'pricing'
+                    ? 'border-amber-500 text-amber-900 font-bold'
+                    : 'border-transparent text-stone-500 hover:text-stone-900'
+                }`}
+              >
+                <DollarSign className="w-4 h-4" />
+                <span>Pricing Management</span>
+              </button>
+
               <div className="ml-auto pb-3 flex items-center">
                 <button
                   type="button"
@@ -983,23 +1010,8 @@ export const AdminPage = ({
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
                           <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
-                            Price {isPinCategory ? '(Range: 25-75mm)' : ''}
+                            Prices
                           </label>
-                          {isPinCategory && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setProdPrice(officialPinPriceRange);
-                                setHasManuallyEditedPrice(false);
-                                showToast(`Price set to official size rates (${officialPinPriceRange})`);
-                              }}
-                              className="text-[10px] font-bold text-amber-800 hover:text-amber-950 flex items-center gap-1 cursor-pointer transition-colors"
-                              title="Auto-calculate range from selected pin sizes"
-                            >
-                              <Sparkles className="w-3 h-3 text-amber-600" />
-                              <span>Auto-calculate (₱{officialPinPriceRange.replace('-', ' – ₱')})</span>
-                            </button>
-                          )}
                         </div>
                         <input
                           type="text"
@@ -1011,13 +1023,6 @@ export const AdminPage = ({
                           placeholder={isPinCategory ? "15.00-38.00" : "20.00"}
                           className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white"
                         />
-                        {isPinCategory && (
-                          <p className="text-[10px] text-stone-500 mt-1">
-                            {hasManuallyEditedPrice
-                              ? 'Personal price set by admin. Click "Auto-calculate" to reset to official rates.'
-                              : `Auto-computed from selected sizes (${officialPinPriceRange}). Or type your own price.`}
-                          </p>
-                        )}
                       </div>
                     </div>
 
@@ -1337,22 +1342,22 @@ export const AdminPage = ({
                         )}
 
                         {/* Selected Finishes & Sizes Preview Tags - strictly mimics what is selected */}
-                        {(selectedSurfaces.length > 0 || selectedSizes.length > 0) && (
+                        {(activeSelectedSurfaces.length > 0 || activeSelectedSizes.length > 0) && (
                           <div className="space-y-1.5 pt-1 text-[10px]">
-                            {selectedSurfaces.length > 0 && (
+                            {activeSelectedSurfaces.length > 0 && (
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-stone-400 font-semibold uppercase text-[9px]">Finish:</span>
-                                {selectedSurfaces.map((s, idx) => (
+                                {activeSelectedSurfaces.map((s, idx) => (
                                   <span key={`preview-surf-${s}-${idx}`} className="px-2 py-0.5 bg-stone-100 text-stone-700 font-medium rounded-md border border-stone-200">
                                     {s}
                                   </span>
                                 ))}
                               </div>
                             )}
-                            {selectedSizes.length > 0 && (
+                            {activeSelectedSizes.length > 0 && (
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span className="text-stone-400 font-semibold uppercase text-[9px]">Size:</span>
-                                {selectedSizes.map((sz, idx) => (
+                                {activeSelectedSizes.map((sz, idx) => (
                                   <span key={`preview-sz-${sz}-${idx}`} className="px-2 py-0.5 bg-amber-50 text-amber-900 font-semibold rounded-md border border-amber-200">
                                     {sz}
                                   </span>
@@ -1532,6 +1537,15 @@ export const AdminPage = ({
                   )}
                 </div>
               </div>
+            )}
+
+            {/* TAB 4: PRICING MANAGEMENT */}
+            {activeTab === 'pricing' && (
+              <PricingManagementTab
+                pricingConfig={pricingConfig}
+                onSavePricingConfig={onUpdatePricingConfig}
+                showToast={showToast}
+              />
             )}
           </div>
         )}

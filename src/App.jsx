@@ -18,6 +18,11 @@ import { UnauthorizedModal } from './components/UnauthorizedModal.jsx';
 import { PRODUCTS, REVIEWS } from './data/products.js';
 import defaultCatalogOptions from './data/catalogOptions.json';
 import {
+  DEFAULT_PRICING_CONFIG,
+  sanitizePricingConfig,
+  calculateCustomerPrice,
+} from './data/pricingConfig.js';
+import {
   db,
   auth,
   logoutUser,
@@ -32,6 +37,7 @@ const CART_STORAGE_KEYS = ['munthings_user_cart', 'munthings_cart', 'cart'];
 const WISHLIST_STORAGE_KEYS = ['munthings_user_wishlist', 'munthings_wishlist', 'wishlist'];
 const CUSTOM_PRODUCTS_KEY = 'munthings_custom_products';
 const CUSTOM_REVIEWS_KEY = 'munthings_custom_reviews';
+const PRICING_CONFIG_KEY = 'munthings_pricing_config';
 
 // Designated Studio Administrator UID (strictly lxumuDReWmMb1UAi3wGKSoM4nTr2)
 export const ADMIN_UID = 'lxumuDReWmMb1UAi3wGKSoM4nTr2';
@@ -94,9 +100,19 @@ export const sanitizeCatalogOptions = (opts) => {
   };
 };
 
-// Robust cart loader from browser localStorage
+// Clean cart loader ensuring default cart starts empty
 const loadSavedCart = () => {
   if (typeof window === 'undefined') return [];
+  // Ensure default cart is empty as requested, purging any legacy demo cart
+  try {
+    const isReset = localStorage.getItem('munthings_cart_emptied_v1');
+    if (!isReset) {
+      CART_STORAGE_KEYS.forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem('munthings_cart_emptied_v1', 'true');
+      return [];
+    }
+  } catch (e) {}
+
   for (const key of CART_STORAGE_KEYS) {
     try {
       const saved = localStorage.getItem(key);
@@ -106,33 +122,23 @@ const loadSavedCart = () => {
         return parsed
           .filter(Boolean)
           .map((item) => {
-            const prodId = item?.product?.id || item?.id;
-            const freshProduct = PRODUCTS.find((p) => p.id === prodId) || item.product || PRODUCTS[0];
-            const size = item.selectedSize || freshProduct?.availableSizes?.[0] || '25mm';
-            const surface = item.surface || (freshProduct?.availableSurfaces?.[0] || 'Glossy');
-            const includePackaging = Boolean(item.includePackaging);
-            const unitPrice = typeof item.unitPrice === 'number' && !isNaN(item.unitPrice)
-              ? item.unitPrice
-              : (typeof freshProduct?.price === 'number'
-                ? freshProduct.price
-                : parseFloat(String(freshProduct?.price || '').replace(/[^\d.]/g, '')) || 15.00);
-            const packagingPrice = typeof item.packagingPrice === 'number'
-              ? item.packagingPrice
-              : 0;
-            const qty = typeof item.quantity === 'number' && item.quantity > 0
-              ? item.quantity
-              : 1;
-
+            const prod = item?.product;
+            if (!prod) return null;
             return {
-              product: freshProduct,
-              quantity: qty,
-              selectedSize: size,
-              surface,
-              includePackaging,
-              unitPrice,
-              packagingPrice,
+              product: prod,
+              quantity: typeof item.quantity === 'number' && item.quantity > 0 ? item.quantity : 1,
+              selectedSize: item.selectedSize || prod?.availableSizes?.[0] || '25mm',
+              surface: item.surface || (prod?.availableSurfaces?.[0] || 'Glossy'),
+              includePackaging: Boolean(item.includePackaging),
+              unitPrice: typeof item.unitPrice === 'number' && !isNaN(item.unitPrice)
+                ? item.unitPrice
+                : (typeof prod?.price === 'number'
+                  ? prod.price
+                  : parseFloat(String(prod?.price || '').replace(/[^\d.]/g, '')) || 15.00),
+              packagingPrice: typeof item.packagingPrice === 'number' ? item.packagingPrice : 0,
             };
-          });
+          })
+          .filter(Boolean);
       }
     } catch (err) {
       console.warn('Error reading cart from localStorage key:', key, err);
@@ -374,6 +380,75 @@ export default function App() {
     }
   };
 
+  // Database-driven pricing configuration synced in real-time with Firestore
+  const [pricingConfig, setPricingConfig] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const cached = localStorage.getItem(PRICING_CONFIG_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && Array.isArray(parsed.products) && parsed.products.length > 0) {
+            return sanitizePricingConfig(parsed);
+          }
+        }
+      } catch (e) {}
+    }
+    return DEFAULT_PRICING_CONFIG;
+  });
+
+  useEffect(() => {
+    let unsub = () => {};
+    try {
+      unsub = onSnapshot(
+        doc(db, 'settings', 'pricing_config'),
+        (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (data && Array.isArray(data.products) && data.products.length > 0) {
+              const cleaned = sanitizePricingConfig(data);
+              setPricingConfig(cleaned);
+              try {
+                localStorage.setItem(PRICING_CONFIG_KEY, JSON.stringify(cleaned));
+              } catch (e) {}
+            }
+          } else {
+            // Auto-initialize default pricing config in Firestore if admin is logged in
+            if (currentUser?.isAdmin) {
+              setDoc(doc(db, 'settings', 'pricing_config'), DEFAULT_PRICING_CONFIG).catch((err) => {
+                console.warn('Auto-initialize pricing config in Firestore error:', err);
+              });
+            }
+          }
+        },
+        (error) => {
+          if (error?.code !== 'permission-denied') {
+            console.warn('Pricing config listener error:', error);
+          }
+        }
+      );
+    } catch (err) {
+      console.warn('Could not initialize pricing config listener:', err);
+    }
+    return () => unsub();
+  }, [currentUser]);
+
+  // Handler for admin to save updated pricing structure
+  const handleUpdatePricingConfig = async (newConfig) => {
+    const cleaned = sanitizePricingConfig(newConfig);
+    setPricingConfig(cleaned);
+    try {
+      localStorage.setItem(PRICING_CONFIG_KEY, JSON.stringify(cleaned));
+    } catch (e) {}
+
+    try {
+      await setDoc(doc(db, 'settings', 'pricing_config'), cleaned);
+    } catch (err) {
+      console.error('Failed to update pricing config in Firestore:', err);
+      handleFirestoreError(err, OperationType.WRITE, 'settings/pricing_config');
+      throw err;
+    }
+  };
+
   // Custom products added via Studio Admin
   const [customProducts, setCustomProducts] = useState(() => {
     try {
@@ -520,29 +595,77 @@ export default function App() {
     ...firestoreReviews.filter((fr) => !customReviews.some((cr) => cr.id === fr.id)),
   ];
 
-  // Cart actions
-  const handleAddToCart = (product, options = {}) => {
-    const selectedSize = options.selectedSize || product.availableSizes?.[0] || '25mm';
-    const surface = options.surface || product.availableSurfaces?.[0] || 'Glossy';
-    const includePackaging = Boolean(options.includePackaging);
-    const unitPrice = options.unitPrice ?? product.price ?? 15.00;
-    const packagingPrice = options.packagingPrice ?? 0;
-    const quantityToAdd = options.quantity ?? 1;
+  // Flexible Cart actions supporting both (product, options) and (product, qty, size, opts)
+  const handleAddToCart = (product, optionsOrQty = {}, maybeSize, maybeExtra = {}) => {
+    let quantityToAdd = 1;
+    let selectedSize = product?.availableSizes?.[0] || '25mm';
+    let surface = product?.availableSurfaces?.[0] || 'Glossy';
+    let includePackaging = false;
+    let selectedAddons = [];
+    let customUnitPrice = null;
+    let customPackagingPrice = null;
+
+    if (typeof optionsOrQty === 'number') {
+      quantityToAdd = optionsOrQty;
+      if (typeof maybeSize === 'string') selectedSize = maybeSize;
+      if (maybeExtra) {
+        if (maybeExtra.surface) surface = maybeExtra.surface;
+        if (typeof maybeExtra.includePackaging === 'boolean') includePackaging = maybeExtra.includePackaging;
+        if (Array.isArray(maybeExtra.selectedAddons)) selectedAddons = maybeExtra.selectedAddons;
+        if (typeof maybeExtra.unitPrice === 'number') customUnitPrice = maybeExtra.unitPrice;
+        if (typeof maybeExtra.packagingPrice === 'number') customPackagingPrice = maybeExtra.packagingPrice;
+      }
+    } else if (typeof optionsOrQty === 'object' && optionsOrQty !== null) {
+      if (typeof optionsOrQty.quantity === 'number') quantityToAdd = optionsOrQty.quantity;
+      if (optionsOrQty.selectedSize) selectedSize = optionsOrQty.selectedSize;
+      if (optionsOrQty.surface) surface = optionsOrQty.surface;
+      if (typeof optionsOrQty.includePackaging === 'boolean') includePackaging = optionsOrQty.includePackaging;
+      if (Array.isArray(optionsOrQty.selectedAddons)) selectedAddons = optionsOrQty.selectedAddons;
+      if (typeof optionsOrQty.unitPrice === 'number') customUnitPrice = optionsOrQty.unitPrice;
+      if (typeof optionsOrQty.packagingPrice === 'number') customPackagingPrice = optionsOrQty.packagingPrice;
+    }
+
+    if (includePackaging && !selectedAddons.includes('addon-pkg')) {
+      selectedAddons.push('addon-pkg');
+    }
+
+    // Calculate database-driven customer price
+    const calculated = calculateCustomerPrice(
+      pricingConfig,
+      product?.category || product?.name || 'pins',
+      selectedSize,
+      quantityToAdd,
+      selectedAddons
+    );
+
+    const finalUnitPrice = customUnitPrice !== null ? customUnitPrice : calculated.totalUnitPrice;
+    const finalPackagingPrice = customPackagingPrice !== null ? customPackagingPrice : calculated.addonUnitPrice;
 
     setCart((prevCart) => {
       const existingItemIndex = prevCart.findIndex(
         (item) =>
-          item.product.id === product.id &&
+          item.product?.id === product?.id &&
           item.selectedSize === selectedSize &&
           item.surface === surface &&
-          item.includePackaging === includePackaging
+          Boolean(item.includePackaging) === Boolean(includePackaging)
       );
 
       if (existingItemIndex > -1) {
         const updated = [...prevCart];
+        const newQty = updated[existingItemIndex].quantity + quantityToAdd;
+        // Recalculate tier unit price for new combined quantity
+        const recalc = calculateCustomerPrice(
+          pricingConfig,
+          product?.category || product?.name || 'pins',
+          selectedSize,
+          newQty,
+          selectedAddons
+        );
         updated[existingItemIndex] = {
           ...updated[existingItemIndex],
-          quantity: updated[existingItemIndex].quantity + quantityToAdd,
+          quantity: newQty,
+          unitPrice: recalc.totalUnitPrice,
+          packagingPrice: recalc.addonUnitPrice,
         };
         return updated;
       }
@@ -555,8 +678,9 @@ export default function App() {
           selectedSize,
           surface,
           includePackaging,
-          unitPrice,
-          packagingPrice,
+          selectedAddons,
+          unitPrice: finalUnitPrice,
+          packagingPrice: finalPackagingPrice,
         },
       ];
     });
@@ -564,20 +688,81 @@ export default function App() {
     setIsCartOpen(true);
   };
 
-  const handleUpdateQuantity = (index, newQty) => {
-    if (newQty <= 0) {
-      handleRemoveFromCart(index);
-      return;
-    }
+  const handleUpdateQuantity = (indexOrId, maybeSizeOrQty, maybeQty, maybeSurface, maybePkg) => {
     setCart((prevCart) => {
+      let targetIndex = -1;
+      let newQty = 1;
+
+      if (typeof indexOrId === 'number' && typeof maybeSizeOrQty === 'number') {
+        targetIndex = indexOrId;
+        newQty = maybeSizeOrQty;
+      } else {
+        targetIndex = prevCart.findIndex(
+          (it) =>
+            it.product?.id === indexOrId &&
+            it.selectedSize === maybeSizeOrQty &&
+            (maybeSurface ? it.surface === maybeSurface : true) &&
+            (typeof maybePkg === 'boolean' ? Boolean(it.includePackaging) === Boolean(maybePkg) : true)
+        );
+        newQty = maybeQty;
+      }
+
+      if (targetIndex < 0 || targetIndex >= prevCart.length) return prevCart;
+
+      if (newQty <= 0) {
+        return prevCart.filter((_, i) => i !== targetIndex);
+      }
+
       const updated = [...prevCart];
-      updated[index] = { ...updated[index], quantity: newQty };
+      const targetItem = updated[targetIndex];
+      const addons = targetItem.selectedAddons || (targetItem.includePackaging ? ['addon-pkg'] : []);
+
+      // Dynamically recalculate unit price based on new quantity tier
+      const recalc = calculateCustomerPrice(
+        pricingConfig,
+        targetItem.product?.category || targetItem.product?.name || 'pins',
+        targetItem.selectedSize,
+        newQty,
+        addons
+      );
+
+      updated[targetIndex] = {
+        ...targetItem,
+        quantity: newQty,
+        unitPrice: recalc.totalUnitPrice,
+        packagingPrice: recalc.addonUnitPrice,
+      };
+
       return updated;
     });
   };
 
-  const handleRemoveFromCart = (index) => {
-    setCart((prevCart) => prevCart.filter((_, i) => i !== index));
+  const handleRemoveFromCart = (indexOrId, selectedSize, surface, includePackaging) => {
+    setCart((prevCart) => {
+      if (typeof indexOrId === 'number' && selectedSize === undefined) {
+        return prevCart.filter((_, i) => i !== indexOrId);
+      }
+      return prevCart.filter(
+        (it) =>
+          !(
+            it.product?.id === indexOrId &&
+            (!selectedSize || it.selectedSize === selectedSize) &&
+            (!surface || it.surface === surface) &&
+            (includePackaging === undefined || Boolean(it.includePackaging) === Boolean(includePackaging))
+          )
+      );
+    });
+  };
+
+  const handleClearCart = () => {
+    setCart([]);
+    if (typeof window !== 'undefined') {
+      CART_STORAGE_KEYS.forEach((k) => {
+        try {
+          localStorage.removeItem(k);
+        } catch (e) {}
+      });
+    }
   };
 
   const handleToggleWishlist = (productId) => {
@@ -613,6 +798,8 @@ export default function App() {
           allProducts={allProducts}
           catalogOptions={catalogOptions}
           onUpdateCatalogOptions={handleUpdateCatalogOptions}
+          pricingConfig={pricingConfig}
+          onUpdatePricingConfig={handleUpdatePricingConfig}
         />
 
         {/* Pop-up alert for unauthorized login attempts */}
@@ -679,6 +866,7 @@ export default function App() {
         items={cart}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveFromCart}
+        onClearCart={handleClearCart}
         onProceedToCheckout={() => setIsCheckoutOpen(true)}
         onNavigateToShop={() => setActiveTab('shop')}
       />
@@ -696,6 +884,7 @@ export default function App() {
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
         onAddToCart={handleAddToCart}
+        pricingConfig={pricingConfig}
       />
 
       {/* Liked Items (Wishlist) Slide-over Drawer */}

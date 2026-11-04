@@ -1,75 +1,95 @@
 // ProductModal Component:
 // A pop-up dialog that displays deep product details, high-resolution photography,
-// material specifications, dynamic bulk pricing calculator, and studio pricing matrix.
+// material specifications, dynamic database-driven bulk pricing calculator,
+// and live studio pricing matrix.
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { X, Star, Check, ShoppingBag, Sparkles, Package, Layers, Info } from 'lucide-react';
-import { BUTTON_PIN_PRICING, calculateButtonPinPrice } from '../data/products.js';
+import {
+  DEFAULT_PRICING_CONFIG,
+  findProductPricing,
+  findSizePricing,
+  calculateCustomerPrice,
+} from '../data/pricingConfig.js';
 
 export const ProductModal = ({
   product,
   onClose,
   onAddToCart,
+  pricingConfig = DEFAULT_PRICING_CONFIG,
 }) => {
-  // Button pin detection (supports both catalog defaults and admin-created products)
-  const isButtonPin = Boolean(
-    !['stickers', 'ref magnets', 'bookmark', 'accessories'].includes(String(product?.category || '').toLowerCase()) &&
-    (
-      product?.isButtonPin ||
-      product?.category === 'button-pin' ||
-      product?.category === 'pins' ||
-      (product?.category && String(product?.category).toLowerCase().includes('pin')) ||
-      (product?.name && String(product?.name).toLowerCase().includes('pin')) ||
-      (product?.availableSizes && product.availableSizes.some((s) => ['25mm', '32mm', '44mm', '58mm', '75mm'].includes(s)))
-    )
-  );
+  // Return early if no product is selected
+  if (!product) return null;
 
-  const availableSizes = (product?.availableSizes && product.availableSizes.length > 0)
-    ? product.availableSizes
-    : (isButtonPin ? ['25mm', '32mm', '44mm', '58mm', '75mm'] : []);
+  // Locate the product's database-configured pricing block
+  const productPricing = useMemo(() => {
+    return findProductPricing(
+      pricingConfig,
+      product.category || product.name || 'pins'
+    );
+  }, [pricingConfig, product]);
 
-  // Quantity state for buying items (defaults to 50 pcs for bulk pin rates)
-  const [quantity, setQuantity] = useState(1);
+  // Determine available sizes either from product definition or database pricing configuration
+  const availableSizes = useMemo(() => {
+    if (product.availableSizes && product.availableSizes.length > 0) {
+      return product.availableSizes;
+    }
+    if (productPricing.sizes && productPricing.sizes.length > 0) {
+      return productPricing.sizes.map((s) => s.name);
+    }
+    return ['25mm', '32mm', '44mm', '58mm', '75mm'];
+  }, [product, productPricing]);
+
+  // Quantity state for buying items (defaults to 50 pcs or first tier minQty)
+  const defaultMinQty = productPricing.sizes?.[0]?.tiers?.[0]?.minQty || 50;
+  const [quantity, setQuantity] = useState(defaultMinQty);
   const [selectedSize, setSelectedSize] = useState(availableSizes[0] || '25mm');
   const [selectedSurface, setSelectedSurface] = useState(product?.availableSurfaces?.[0] || 'Glossy');
-  const [includePackaging, setIncludePackaging] = useState(false);
+  const [selectedAddonIds, setSelectedAddonIds] = useState([]);
   const [showFullTable, setShowFullTable] = useState(false);
   const [addedNotice, setAddedNotice] = useState(false);
 
-  // Sync selected size & surface whenever product changes
+  // Sync selected size & surface whenever product or availableSizes changes
   useEffect(() => {
-    const defaultSizes = (product?.availableSizes && product.availableSizes.length > 0)
-      ? product.availableSizes
-      : (isButtonPin ? ['25mm', '32mm', '44mm', '58mm', '75mm'] : []);
-    setSelectedSize(defaultSizes[0] || '25mm');
+    setSelectedSize(availableSizes[0] || '25mm');
     setSelectedSurface(product?.availableSurfaces?.[0] || 'Glossy');
-    setQuantity(50);
-    setIncludePackaging(false);
-  }, [product, isButtonPin]);
+    const firstTierQty = productPricing.sizes?.[0]?.tiers?.[0]?.minQty || 50;
+    setQuantity(firstTierQty);
+    setSelectedAddonIds([]);
+  }, [product, availableSizes, productPricing]);
 
-  // Return null if no product is selected
-  if (!product) return null;
+  // Current active size configuration
+  const currentSizeConfig = useMemo(() => {
+    return findSizePricing(productPricing, selectedSize);
+  }, [productPricing, selectedSize]);
 
-  // Calculate dynamic pricing based on size, quantity, and packaging
-  const pricing = isButtonPin
-    ? calculateButtonPinPrice(selectedSize || '25mm', quantity, includePackaging)
-    : {
-        unitPrice: typeof product.price === 'number' ? product.price : parseFloat(product.price) || 20,
-        packagingPrice: 0,
-        totalUnitPrice: typeof product.price === 'number' ? product.price : parseFloat(product.price) || 20,
-        total: (typeof product.price === 'number' ? product.price : parseFloat(product.price) || 20) * quantity,
-      };
-
-  const currentSizeData = BUTTON_PIN_PRICING[selectedSize || '25mm'] || BUTTON_PIN_PRICING['25mm'];
+  // Dynamic customer price calculated strictly from database-driven pricing config
+  const pricing = useMemo(() => {
+    return calculateCustomerPrice(
+      pricingConfig,
+      product.category || product.name || 'pins',
+      selectedSize,
+      quantity,
+      selectedAddonIds
+    );
+  }, [pricingConfig, product, selectedSize, quantity, selectedAddonIds]);
 
   // Add the item with selected quantity & options to cart and close modal
   const handleAdd = () => {
-    onAddToCart(product, quantity, selectedSize, {
+    const hasPackaging = selectedAddonIds.some(
+      (id) => String(id).toLowerCase().includes('pkg') || String(id).toLowerCase().includes('packag')
+    );
+
+    onAddToCart(product, {
+      quantity,
+      selectedSize,
       surface: selectedSurface,
-      includePackaging,
+      includePackaging: hasPackaging,
+      selectedAddons: selectedAddonIds,
       unitPrice: pricing.totalUnitPrice,
-      packagingPrice: pricing.packagingPrice,
+      packagingPrice: pricing.addonUnitPrice,
     });
+
     setAddedNotice(true);
     setTimeout(() => {
       setAddedNotice(false);
@@ -119,17 +139,15 @@ export const ProductModal = ({
               {/* Category & Star Rating */}
               <div className="flex items-center gap-2 text-xs text-stone-500">
                 <span className="text-amber-800 uppercase font-bold tracking-wider text-[11px]">
-                  {product.category === 'button-pin'
-                    ? 'Round Button Pin'
-                    : product.category === 'sticker'
-                    ? 'Weatherproof Vinyl Sticker'
-                    : 'Pin & Sticker Set'}
+                  {productPricing.name || product.category || 'Custom Product'}
                 </span>
                 <span aria-hidden="true">·</span>
                 <div className="flex items-center gap-1">
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span className="font-bold text-stone-800">{product.rating.toFixed(1)}</span>
-                  <span className="text-stone-400">({product.reviewsCount} reviews)</span>
+                  <span className="font-bold text-stone-800">
+                    {typeof product.rating === 'number' ? product.rating.toFixed(1) : '5.0'}
+                  </span>
+                  <span className="text-stone-400">({product.reviewsCount || 1} reviews)</span>
                 </div>
               </div>
 
@@ -150,17 +168,27 @@ export const ProductModal = ({
                     Total ({quantity} {quantity === 1 ? 'pc' : 'pcs'})
                   </div>
                   <div className="font-display font-bold text-2xl sm:text-3xl text-stone-950 tabular-nums">
-                    ₱{pricing.total.toFixed(2)}
+                    ₱{pricing.grandTotal.toFixed(2)}
                   </div>
+                  {pricing.addonTotal > 0 && (
+                    <div className="text-[10px] text-stone-500 mt-0.5">
+                      Base: ₱{pricing.baseTotal.toFixed(2)} + Add-ons: ₱{pricing.addonTotal.toFixed(2)}
+                    </div>
+                  )}
                 </div>
 
                 <div className="text-right">
                   <div className="text-xs font-bold text-amber-900 bg-amber-200/70 px-2.5 py-1 rounded-md inline-block tabular-nums">
                     ₱{pricing.totalUnitPrice.toFixed(2)} / pc
                   </div>
-                  {pricing.packagingPrice > 0 && (
+                  {pricing.tierUsed && (
+                    <div className="text-[10px] text-emerald-800 font-semibold mt-0.5">
+                      Tier: {pricing.tierUsed.label} (₱{pricing.baseUnitPrice.toFixed(2)}/pc)
+                    </div>
+                  )}
+                  {pricing.addonUnitPrice > 0 && (
                     <div className="text-[10px] text-stone-500 mt-0.5">
-                      (Includes ₱{pricing.packagingPrice.toFixed(2)} packaging)
+                      (+₱{pricing.addonUnitPrice.toFixed(2)} add-ons)
                     </div>
                   )}
                 </div>
@@ -174,22 +202,15 @@ export const ProductModal = ({
                       Select Size:
                     </span>
                     <span className="text-xs font-bold text-amber-900 bg-amber-100/90 px-2 py-0.5 rounded-md">
-                      Selected: {selectedSize} {isButtonPin && currentSizeData ? `(Rate: ₱${pricing.unitPrice.toFixed(2)}/pc)` : ''}
+                      Selected: {selectedSize} (Base: ₱{pricing.baseUnitPrice.toFixed(2)}/pc)
                     </span>
                   </div>
                   <div className={`grid gap-2 ${availableSizes.length <= 5 ? 'grid-cols-5' : 'grid-cols-4 sm:grid-cols-6'}`}>
                     {availableSizes.map((size, idx) => {
-                      const sData = isButtonPin ? (BUTTON_PIN_PRICING[size] || BUTTON_PIN_PRICING['25mm']) : null;
+                      const sConf = findSizePricing(productPricing, size);
                       const isSelected = selectedSize === size;
-                      const sizeRate = sData
-                        ? (quantity >= 500
-                            ? sData.tiers[3].unitPrice
-                            : quantity >= 300
-                            ? sData.tiers[2].unitPrice
-                            : quantity >= 200
-                            ? sData.tiers[1].unitPrice
-                            : sData.tiers[0].unitPrice)
-                        : null;
+                      // Display starting price or tier price
+                      const sizeRate = sConf?.tiers?.[0]?.unitPrice ?? sConf?.basePrice ?? null;
                       return (
                         <button
                           key={`modal-sz-${size}-${idx}`}
@@ -201,10 +222,10 @@ export const ProductModal = ({
                               : 'bg-white hover:bg-stone-50 border-stone-200 text-stone-700'
                           }`}
                         >
-                          <div className="font-bold text-xs">{size}</div>
+                          <div className="font-bold text-xs truncate">{size}</div>
                           {sizeRate !== null ? (
                             <div className="text-[10px] text-stone-700 font-bold mt-0.5 tabular-nums">
-                              ₱{sizeRate.toFixed(0)}
+                              ₱{Number(sizeRate).toFixed(0)}
                             </div>
                           ) : null}
                         </button>
@@ -247,44 +268,36 @@ export const ProductModal = ({
                 </div>
               )}
 
-              {/* 3. Bulk Quantity Picker / Stepper */}
+              {/* 3. Bulk Quantity Picker / Stepper with Dynamic Tiers */}
               <div className="space-y-1.5 pt-2 border-t border-amber-100">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-stone-900 uppercase tracking-wider">
                     Quantity / Bulk Tiers:
                   </span>
                   <span className="text-[11px] text-emerald-700 font-semibold">
-                    {quantity >= 500
-                      ? '500+ PCS Tier (Best Rate)'
-                      : quantity >= 300
-                      ? '300 PCS Tier'
-                      : quantity >= 200
-                      ? '200 PCS Tier'
-                      : quantity >= 50
-                      ? '50-100 PCS Tier'
-                      : 'Sample Order'}
+                    {pricing.tierUsed ? `${pricing.tierUsed.label} Applied` : 'Standard Rate'}
                   </span>
                 </div>
 
-                {isButtonPin && (
+                {/* Dynamic Tier Quick-Select Buttons from Database Pricing Config */}
+                {currentSizeConfig?.tiers && currentSizeConfig.tiers.length > 0 && (
                   <div className="grid grid-cols-4 gap-1.5 mb-2">
-                    {[
-                      { qty: 50, label: '50-100' },
-                      { qty: 200, label: '200' },
-                      { qty: 300, label: '300' },
-                      { qty: 500, label: '500+' },
-                    ].map((tier) => (
+                    {currentSizeConfig.tiers.map((tier) => (
                       <button
-                        key={tier.qty}
+                        key={tier.id}
                         type="button"
-                        onClick={() => setQuantity(tier.qty)}
-                        className={`py-1.5 px-2 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
-                          quantity === tier.qty
+                        onClick={() => setQuantity(tier.minQty)}
+                        className={`py-1.5 px-2 rounded-lg border text-xs font-semibold transition-all cursor-pointer truncate ${
+                          quantity === tier.minQty
                             ? 'bg-amber-400 border-amber-500 text-stone-950 font-bold'
                             : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-white'
                         }`}
+                        title={`${tier.label} = ₱${tier.unitPrice.toFixed(2)} each`}
                       >
-                        {tier.label} PCS
+                        <div className="font-bold truncate">{tier.label}</div>
+                        <div className="text-[10px] opacity-80 tabular-nums">
+                          ₱{tier.unitPrice.toFixed(0)}/pc
+                        </div>
                       </button>
                     ))}
                   </div>
@@ -321,36 +334,69 @@ export const ProductModal = ({
                 </div>
               </div>
 
-              {/* 4. Add-on: Individual Packaging (Plastic & Label) */}
-              {isButtonPin && (
-                <div className="pt-2 border-t border-amber-100">
-                  <label className="flex items-start gap-3 p-3 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-50 transition-colors cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={includePackaging}
-                      onChange={(e) => setIncludePackaging(e.target.checked)}
-                      className="mt-0.5 rounded text-amber-500 focus:ring-amber-400"
-                    />
-                    <div className="flex-1 text-xs">
-                      <div className="flex items-center justify-between font-bold text-stone-900">
-                        <span className="flex items-center gap-1.5">
-                          <Package className="w-3.5 h-3.5 text-amber-700" />
-                          <span>Add Individual Packaging (Plastic &amp; Label)</span>
-                        </span>
-                        <span className="text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded tabular-nums">
-                          +₱{currentSizeData.packagingAddon.toFixed(2)} / pc
-                        </span>
-                      </div>
-                      <p className="text-stone-500 text-[11px] mt-0.5">
-                        Each pin sealed with an individual plastic sleeve and custom Munthings backing card.
-                      </p>
-                    </div>
-                  </label>
+              {/* 4. Add-ons Configured by Admin for this Product */}
+              {productPricing.addons && productPricing.addons.length > 0 && (
+                <div className="pt-2 border-t border-amber-100 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-stone-900 uppercase tracking-wider">
+                      Add-Ons:
+                    </span>
+                    <span className="text-xs font-semibold text-stone-500">
+                      Optional customization
+                    </span>
+                  </div>
+
+                  <div className="space-y-2">
+                    {productPricing.addons.map((addon) => {
+                      const isChecked = selectedAddonIds.includes(addon.id) || selectedAddonIds.includes(addon.name);
+                      return (
+                        <label
+                          key={addon.id}
+                          className={`flex items-start gap-3 p-3 rounded-xl border transition-all cursor-pointer select-none ${
+                            isChecked
+                              ? 'bg-amber-100/60 border-amber-400 ring-1 ring-amber-400/40'
+                              : 'bg-amber-50/40 border-amber-200/80 hover:bg-amber-50'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedAddonIds((prev) => [...prev, addon.id]);
+                              } else {
+                                setSelectedAddonIds((prev) =>
+                                  prev.filter((id) => id !== addon.id && id !== addon.name)
+                                );
+                              }
+                            }}
+                            className="mt-0.5 rounded text-amber-500 focus:ring-amber-400"
+                          />
+                          <div className="flex-1 text-xs">
+                            <div className="flex items-center justify-between font-bold text-stone-900">
+                              <span className="flex items-center gap-1.5">
+                                <Package className="w-3.5 h-3.5 text-amber-700" />
+                                <span>{addon.name}</span>
+                              </span>
+                              <span className="text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded tabular-nums font-bold">
+                                +₱{Number(addon.price).toFixed(2)} / pc
+                              </span>
+                            </div>
+                            {addon.description && (
+                              <p className="text-stone-500 text-[11px] mt-0.5 leading-relaxed">
+                                {addon.description}
+                              </p>
+                            )}
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
-              {/* 5. Complete Button Pins Pricing Matrix Table Modal / Expandable */}
-              {isButtonPin && (
+              {/* 5. Complete Database-Driven Price Sheet Table */}
+              {productPricing.sizes && productPricing.sizes.length > 0 && (
                 <div className="pt-1">
                   <button
                     type="button"
@@ -358,7 +404,7 @@ export const ProductModal = ({
                     className="text-xs font-bold text-amber-900 hover:text-amber-950 flex items-center gap-1.5 underline decoration-amber-400 underline-offset-4 cursor-pointer"
                   >
                     <Info className="w-3.5 h-3.5 text-amber-600" />
-                    <span>{showFullTable ? 'Hide' : 'View'} Complete Button Pins Price Sheet</span>
+                    <span>{showFullTable ? 'Hide' : 'View'} Complete {productPricing.name} Price Sheet</span>
                   </button>
 
                   {showFullTable && (
@@ -367,33 +413,35 @@ export const ProductModal = ({
                         <thead>
                           <tr className="bg-amber-100 text-stone-900 font-bold border-b border-amber-200">
                             <th className="p-2">Size</th>
-                            <th className="p-2">50-100 PCS</th>
-                            <th className="p-2">200 PCS</th>
-                            <th className="p-2">300 PCS</th>
-                            <th className="p-2">500+ PCS</th>
-                            <th className="p-2">Packaging</th>
+                            {productPricing.sizes[0]?.tiers?.map((t) => (
+                              <th key={t.id} className="p-2 whitespace-nowrap">{t.label}</th>
+                            ))}
+                            {productPricing.addons && productPricing.addons.length > 0 && (
+                              <th className="p-2 whitespace-nowrap">Add-Ons</th>
+                            )}
                           </tr>
                         </thead>
                         <tbody>
-                          {Object.entries(BUTTON_PIN_PRICING).map(([sz, sData]) => {
-                            const isRowActive = selectedSize === sz;
+                          {productPricing.sizes.map((sData) => {
+                            const isRowActive = selectedSize === sData.name;
                             return (
                               <tr
-                                key={sz}
+                                key={sData.id}
                                 className={`border-b border-stone-100 transition-colors ${
                                   isRowActive ? 'bg-amber-200/50 font-bold' : 'hover:bg-amber-50/40'
                                 }`}
                               >
-                                <td className="p-2 font-bold text-stone-900">{sz}</td>
-                                <td className="p-2 tabular-nums">₱{sData.tiers[0].unitPrice.toFixed(2)}</td>
-                                <td className="p-2 tabular-nums">₱{sData.tiers[1].unitPrice.toFixed(2)}</td>
-                                <td className="p-2 tabular-nums">₱{sData.tiers[2].unitPrice.toFixed(2)}</td>
-                                <td className="p-2 tabular-nums font-bold text-emerald-700">
-                                  ₱{sData.tiers[3].unitPrice.toFixed(2)}
-                                </td>
-                                <td className="p-2 tabular-nums text-stone-600">
-                                  +₱{sData.packagingAddon.toFixed(2)}
-                                </td>
+                                <td className="p-2 font-bold text-stone-900">{sData.name}</td>
+                                {sData.tiers?.map((tier) => (
+                                  <td key={tier.id} className="p-2 tabular-nums">
+                                    ₱{Number(tier.unitPrice).toFixed(2)}
+                                  </td>
+                                ))}
+                                {productPricing.addons && productPricing.addons.length > 0 && (
+                                  <td className="p-2 tabular-nums text-stone-600">
+                                    {productPricing.addons.map((a) => `+₱${Number(a.price).toFixed(0)}`).join(', ')}
+                                  </td>
+                                )}
                               </tr>
                             );
                           })}
@@ -425,7 +473,7 @@ export const ProductModal = ({
                   <>
                     <ShoppingBag className="w-5 h-5" />
                     <span>
-                      Add to Cart · ₱{pricing.total.toFixed(2)} ({quantity} {quantity === 1 ? 'pc' : 'pcs'})
+                      Add to Cart · ₱{pricing.grandTotal.toFixed(2)} ({quantity} {quantity === 1 ? 'pc' : 'pcs'})
                     </span>
                   </>
                 )}

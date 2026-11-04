@@ -13,6 +13,7 @@ export const CartDrawer = ({
   onRemoveItem,
   onProceedToCheckout,
   onNavigateToShop,
+  onClearCart,
 }) => {
   // If drawer is closed, don't render anything
   if (!isOpen) return null;
@@ -47,6 +48,16 @@ export const CartDrawer = ({
               <h2 className="font-display font-bold text-lg text-stone-900">
                 Your Cart ({items.reduce((acc, it) => acc + it.quantity, 0)})
               </h2>
+              {items.length > 0 && onClearCart && (
+                <button
+                  type="button"
+                  onClick={onClearCart}
+                  className="text-[11px] font-semibold text-stone-400 hover:text-rose-600 transition-colors ml-2 cursor-pointer"
+                  title="Empty cart"
+                >
+                  Empty cart
+                </button>
+              )}
             </div>
             <button
               onClick={onClose}

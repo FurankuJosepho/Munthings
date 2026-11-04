@@ -23,82 +23,27 @@ export const STUDIO_IMAGE_PRESETS = [
   { id: 'stickers_boba', label: 'Boba Sticker Bag', url: stickersBobaImg },
 ];
 
-// Button Pins Pricing Matrix matching official studio chart (Surface: Glossy or Matte)
-export const BUTTON_PIN_PRICING = {
-  '25mm': {
-    basePrice: 15.00,
-    tiers: [
-      { min: 50, max: 100, label: '50-100 PCS', unitPrice: 15.00 },
-      { min: 200, max: 299, label: '200 PCS', unitPrice: 13.00 },
-      { min: 300, max: 499, label: '300 PCS', unitPrice: 10.00 },
-      { min: 500, max: Infinity, label: '500 PCS up', unitPrice: 8.00 },
-    ],
-    packagingAddon: 5.00,
-  },
-  '32mm': {
-    basePrice: 18.00,
-    tiers: [
-      { min: 50, max: 100, label: '50-100 PCS', unitPrice: 18.00 },
-      { min: 200, max: 299, label: '200 PCS', unitPrice: 15.00 },
-      { min: 300, max: 499, label: '300 PCS', unitPrice: 13.00 },
-      { min: 500, max: Infinity, label: '500 PCS up', unitPrice: 10.00 },
-    ],
-    packagingAddon: 5.00,
-  },
-  '44mm': {
-    basePrice: 23.00,
-    tiers: [
-      { min: 50, max: 100, label: '50-100 PCS', unitPrice: 23.00 },
-      { min: 200, max: 299, label: '200 PCS', unitPrice: 20.00 },
-      { min: 300, max: 499, label: '300 PCS', unitPrice: 18.00 },
-      { min: 500, max: Infinity, label: '500 PCS up', unitPrice: 15.00 },
-    ],
-    packagingAddon: 8.00,
-  },
-  '58mm': {
-    basePrice: 25.00,
-    tiers: [
-      { min: 50, max: 100, label: '50-100 PCS', unitPrice: 25.00 },
-      { min: 200, max: 299, label: '200 PCS', unitPrice: 23.00 },
-      { min: 300, max: 499, label: '300 PCS', unitPrice: 20.00 },
-      { min: 500, max: Infinity, label: '500 PCS up', unitPrice: 18.00 },
-    ],
-    packagingAddon: 10.00,
-  },
-  '75mm': {
-    basePrice: 38.00,
-    tiers: [
-      { min: 50, max: 100, label: '50-100 PCS', unitPrice: 38.00 },
-      { min: 200, max: 299, label: '200 PCS', unitPrice: 35.00 },
-      { min: 300, max: 499, label: '300 PCS', unitPrice: 32.00 },
-      { min: 500, max: Infinity, label: '500 PCS up', unitPrice: 30.00 },
-    ],
-    packagingAddon: 15.00,
-  },
-};
+import { DEFAULT_PRICING_CONFIG, calculateButtonPinPrice as calcPinPrice } from './pricingConfig.js';
+
+// Button Pins Pricing Matrix dynamically derived from DEFAULT_PRICING_CONFIG
+const pinsConfig = DEFAULT_PRICING_CONFIG.products.find((p) => p.id === 'pins') || DEFAULT_PRICING_CONFIG.products[0];
+export const BUTTON_PIN_PRICING = {};
+(pinsConfig?.sizes || []).forEach((s) => {
+  BUTTON_PIN_PRICING[s.name] = {
+    basePrice: s.basePrice,
+    tiers: (s.tiers || []).map((t) => ({
+      min: t.minQty,
+      max: t.maxQty ?? Infinity,
+      label: t.label,
+      unitPrice: t.unitPrice,
+    })),
+    packagingAddon: pinsConfig?.addons?.[0]?.price || 5.0,
+  };
+});
 
 // Calculate unit price based on size, quantity, and packaging add-on
 export const calculateButtonPinPrice = (size, quantity = 50, includePackaging = false) => {
-  const sizeData = BUTTON_PIN_PRICING[size] || BUTTON_PIN_PRICING['25mm'];
-  let unitPrice = sizeData.basePrice;
-
-  if (quantity >= 500) {
-    unitPrice = sizeData.tiers[3].unitPrice;
-  } else if (quantity >= 300) {
-    unitPrice = sizeData.tiers[2].unitPrice;
-  } else if (quantity >= 200) {
-    unitPrice = sizeData.tiers[1].unitPrice;
-  } else {
-    unitPrice = sizeData.tiers[0].unitPrice;
-  }
-
-  const packagingPrice = includePackaging ? sizeData.packagingAddon : 0;
-  return {
-    unitPrice,
-    packagingPrice,
-    totalUnitPrice: unitPrice + packagingPrice,
-    total: (unitPrice + packagingPrice) * quantity,
-  };
+  return calcPinPrice(size, quantity, includePackaging, DEFAULT_PRICING_CONFIG);
 };
 
 // List of all products sold in the store
