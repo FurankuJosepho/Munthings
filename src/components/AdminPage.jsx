@@ -705,7 +705,7 @@ export const AdminPage = ({
       )}
 
       {/* Main Admin Page Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto p-2.5 sm:p-8">
         {!isAdminAuthenticated ? (
           /* ========================================================== */
           /* LOGIN VIEW: Restricted Admin Login                        */
@@ -777,12 +777,12 @@ export const AdminPage = ({
           /* ========================================================== */
           /* DASHBOARD VIEW: Authorized Admin Studio Management        */
           /* ========================================================== */
-          <div className="bg-white rounded-3xl border border-amber-200 shadow-xl overflow-hidden flex flex-col">
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-amber-200 shadow-xl overflow-hidden flex flex-col">
             {/* Navigation Tabs Bar */}
-            <div className="flex border-b border-stone-200 bg-stone-50/70 px-4 sm:px-6 pt-3.5 gap-2 text-xs font-bold overflow-x-auto">
+            <div className="flex border-b border-stone-200 bg-stone-50/70 px-2 sm:px-6 pt-3.5 gap-1.5 sm:gap-2 text-xs font-bold overflow-x-auto scrollbar-none">
               <button
                 onClick={() => setActiveTab('addItem')}
-                className={`pb-3 px-3.5 flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                className={`pb-3 px-2.5 sm:px-3.5 flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === 'addItem'
                     ? 'border-amber-500 text-amber-900 font-bold'
                     : 'border-transparent text-stone-500 hover:text-stone-900'
@@ -874,8 +874,8 @@ export const AdminPage = ({
 
             {/* TAB 1: ADD ITEM TO SHOP */}
             {activeTab === 'addItem' && (
-              <form onSubmit={handleAddProductSubmit} className="p-6 sm:p-8 space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <form onSubmit={handleAddProductSubmit} className="p-3.5 sm:p-8 space-y-5 sm:space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
                   {/* Left Column: Product Info Form */}
                   <div className="space-y-4">
                     <div>
@@ -892,7 +892,7 @@ export const AdminPage = ({
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
                           <div className="flex items-center gap-1.5">

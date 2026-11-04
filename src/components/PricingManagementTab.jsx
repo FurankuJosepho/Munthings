@@ -575,16 +575,16 @@ export const PricingManagementTab = ({
   }, [config, simProduct, simSize, simQuantity, simSelectedAddons]);
 
   return (
-    <div className="p-4 sm:p-8 space-y-8">
+    <div className="p-3 sm:p-8 space-y-6 sm:space-y-8">
       {/* Top Banner & Action Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-stone-200">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 sm:pb-6 border-b border-stone-200">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-400 text-stone-950 flex items-center justify-center font-bold shadow-2xs">
+            <div className="w-8 h-8 rounded-xl bg-amber-400 text-stone-950 flex items-center justify-center font-bold shadow-2xs shrink-0">
               <DollarSign className="w-5 h-5 text-stone-950" />
             </div>
             <div>
-              <h3 className="font-display font-bold text-xl text-stone-900 leading-tight">
+              <h3 className="font-display font-bold text-lg sm:text-xl text-stone-900 leading-tight">
                 Pricing Management
               </h3>
               <p className="text-xs text-stone-500">
@@ -595,14 +595,14 @@ export const PricingManagementTab = ({
         </div>
 
         {/* Global Save / Add / Reset Actions */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={openAddProductModal}
-            className="px-3.5 py-2 text-xs font-bold rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
+            className="px-3 py-2 text-xs font-bold rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
           >
             <Plus className="w-4 h-4 text-amber-800" />
-            <span>Add Product Pricing</span>
+            <span>Add Product</span>
           </button>
 
           <button
@@ -619,7 +619,7 @@ export const PricingManagementTab = ({
             type="button"
             onClick={handleSaveAllChanges}
             disabled={isSaving}
-            className={`px-5 py-2 text-xs font-bold rounded-xl flex items-center gap-2 shadow-sm transition-all cursor-pointer ${
+            className={`px-4 sm:px-5 py-2 text-xs font-bold rounded-xl flex items-center gap-2 shadow-sm transition-all cursor-pointer ${
               hasUnsavedChanges
                 ? 'bg-amber-400 hover:bg-amber-300 text-stone-950 ring-2 ring-amber-400/50 animate-pulse'
                 : 'bg-stone-900 hover:bg-stone-800 text-white'
@@ -637,14 +637,14 @@ export const PricingManagementTab = ({
 
       {/* Unsaved Changes Banner */}
       {hasUnsavedChanges && (
-        <div className="bg-amber-100/90 border border-amber-300 p-3 rounded-2xl flex items-center justify-between text-xs text-amber-950 font-medium">
+        <div className="bg-amber-100/90 border border-amber-300 p-3 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-amber-950 font-medium">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-700 flex-shrink-0" />
             <span>You have unsaved pricing edits. Click <strong>"Save Changes"</strong> to sync them directly to Firestore and update the storefront immediately.</span>
           </div>
           <button
             onClick={handleSaveAllChanges}
-            className="px-3 py-1 bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold rounded-lg text-[11px] cursor-pointer shadow-2xs ml-3 whitespace-nowrap"
+            className="px-3 py-1 bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold rounded-lg text-[11px] cursor-pointer shadow-2xs self-end sm:self-auto whitespace-nowrap"
           >
             Save Now
           </button>
@@ -652,7 +652,7 @@ export const PricingManagementTab = ({
       )}
 
       {/* Grid: Left Column (Tree Hierarchy) & Right Column (Live Customer Calculator Simulator) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         {/* Left Column (8 cols): Hierarchical Tree View & Filters */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-4 text-left">
           {/* Search & Filter Bar */}
@@ -663,7 +663,7 @@ export const PricingManagementTab = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products, sizes, tiers (e.g. 25mm, 200, Packaging)..."
+                placeholder="Search products, sizes, tiers..."
                 className="w-full pl-9 pr-3 py-1.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white"
               />
               {searchQuery && (
@@ -677,24 +677,24 @@ export const PricingManagementTab = ({
             </div>
 
             {/* Product filter pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
+            <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 scrollbar-none">
               <button
                 type="button"
                 onClick={() => setSelectedProductFilter('all')}
-                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   selectedProductFilter === 'all'
                     ? 'bg-stone-900 text-white'
                     : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
                 }`}
               >
-                All Products ({config.products.length})
+                All ({config.products.length})
               </button>
               {config.products.map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   onClick={() => setSelectedProductFilter(p.id)}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     selectedProductFilter === p.id
                       ? 'bg-amber-400 text-stone-950 shadow-2xs'
                       : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
@@ -707,13 +707,13 @@ export const PricingManagementTab = ({
           </div>
 
           {/* Tree View Header */}
-          <div className="flex items-center justify-between px-2 pt-2 text-xs font-bold text-stone-500 uppercase tracking-wider">
-            <span>Products &amp; Pricing Structure Tree</span>
-            <span className="text-[11px] text-stone-400 font-normal">Click items to edit or expand</span>
+          <div className="flex items-center justify-between px-2 pt-1 text-xs font-bold text-stone-500 uppercase tracking-wider">
+            <span>Pricing Structure Tree</span>
+            <span className="text-[11px] text-stone-400 font-normal">Click items to edit</span>
           </div>
 
           {/* Tree View Container */}
-          <div className="bg-[#FFFDF7] rounded-3xl border border-amber-200/90 shadow-2xs p-4 sm:p-6 space-y-4">
+          <div className="bg-[#FFFDF7] rounded-2xl sm:rounded-3xl border border-amber-200/90 shadow-2xs p-3 sm:p-6 space-y-4">
             <div className="font-mono text-xs font-bold text-amber-900 flex items-center gap-2 pb-2 border-b border-amber-200/60">
               <Layers className="w-4 h-4 text-amber-600" />
               <span>Products Hierarchy</span>
@@ -721,10 +721,10 @@ export const PricingManagementTab = ({
 
             {filteredProducts.length === 0 ? (
               <div className="text-center py-12 text-stone-400 text-xs italic">
-                No matching product pricing found. Clear the search or click "Add Product Pricing".
+                No matching product pricing found. Clear the search or click "Add Product".
               </div>
             ) : (
-              <div className="space-y-4 font-mono text-xs">
+              <div className="space-y-3 sm:space-y-4 font-mono text-xs">
                 {filteredProducts.map((product, pIndex) => {
                   const isLastProduct = pIndex === filteredProducts.length - 1;
                   const isExpanded = expandedProducts[product.id] ?? true;
@@ -732,13 +732,13 @@ export const PricingManagementTab = ({
                   return (
                     <div key={product.id} className="relative group">
                       {/* Product Level Row */}
-                      <div className="flex items-center justify-between p-2.5 rounded-2xl bg-white border border-amber-200/80 hover:border-amber-400 shadow-2xs transition-all">
-                        <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-2xl bg-white border border-amber-200/80 hover:border-amber-400 shadow-2xs transition-all">
+                        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap">
                           <span className="text-stone-400 font-bold select-none">{isLastProduct ? '└──' : '├──'}</span>
                           <button
                             type="button"
                             onClick={() => toggleProductExpand(product.id)}
-                            className="p-1 rounded-md text-stone-500 hover:bg-stone-100 cursor-pointer"
+                            className="p-1 rounded-md text-stone-500 hover:bg-stone-100 cursor-pointer shrink-0"
                           >
                             {isExpanded ? (
                               <ChevronDown className="w-3.5 h-3.5 text-amber-800" />
@@ -746,19 +746,19 @@ export const PricingManagementTab = ({
                               <ChevronRight className="w-3.5 h-3.5 text-stone-400" />
                             )}
                           </button>
-                          <span className="font-bold text-stone-900 font-sans text-sm">{product.name}</span>
-                          <span className="text-[10px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md font-sans">
+                          <span className="font-bold text-stone-900 font-sans text-sm truncate">{product.name}</span>
+                          <span className="text-[10px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md font-sans shrink-0">
                             {product.sizes.length} {product.sizes.length === 1 ? 'size' : 'sizes'}
                           </span>
                           {(product.addons || []).length > 0 && (
-                            <span className="text-[10px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-md font-sans hidden sm:inline">
+                            <span className="text-[10px] font-semibold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-md font-sans shrink-0">
                               {product.addons.length} {product.addons.length === 1 ? 'add-on' : 'add-ons'}
                             </span>
                           )}
                         </div>
 
                         {/* Product Action Buttons */}
-                        <div className="flex items-center gap-1 font-sans">
+                        <div className="flex items-center gap-1 font-sans self-end sm:self-auto shrink-0">
                           <button
                             type="button"
                             onClick={() => openAddSizeModal(product.id)}
@@ -766,7 +766,7 @@ export const PricingManagementTab = ({
                             title="Add Size"
                           >
                             <Plus className="w-3 h-3" />
-                            <span className="hidden sm:inline">Add Size</span>
+                            <span>Size</span>
                           </button>
                           <button
                             type="button"
@@ -775,7 +775,7 @@ export const PricingManagementTab = ({
                             title="Add Add-On"
                           >
                             <Plus className="w-3 h-3" />
-                            <span className="hidden sm:inline">Add-on</span>
+                            <span>Add-on</span>
                           </button>
                           <button
                             type="button"
@@ -798,7 +798,7 @@ export const PricingManagementTab = ({
 
                       {/* Product Children: Sizes & Add-ons */}
                       {isExpanded && (
-                        <div className="pl-6 sm:pl-8 space-y-3 pt-2">
+                        <div className="pl-2 sm:pl-8 space-y-2.5 pt-2">
                           {/* Sizes List */}
                           {product.sizes.map((size, sIndex) => {
                             const isLastSize = sIndex === product.sizes.length - 1 && (product.addons || []).length === 0;
@@ -807,13 +807,13 @@ export const PricingManagementTab = ({
                             return (
                               <div key={size.id} className="relative">
                                 {/* Size Row */}
-                                <div className="flex items-center justify-between p-2 rounded-xl bg-white/90 border border-stone-200 hover:border-amber-300 transition-all">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-stone-400 select-none">{isLastSize ? '└──' : '├──'}</span>
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-2 rounded-xl bg-white/90 border border-stone-200 hover:border-amber-300 transition-all">
+                                  <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                                    <span className="text-stone-400 select-none text-[11px]">{isLastSize ? '└──' : '├──'}</span>
                                     <button
                                       type="button"
                                       onClick={() => toggleSizeExpand(size.id)}
-                                      className="p-0.5 rounded text-stone-400 hover:text-stone-700 cursor-pointer"
+                                      className="p-0.5 rounded text-stone-400 hover:text-stone-700 cursor-pointer shrink-0"
                                     >
                                       {isSizeExpanded ? (
                                         <ChevronDown className="w-3 h-3 text-amber-700" />
@@ -827,7 +827,7 @@ export const PricingManagementTab = ({
                                     </span>
                                   </div>
 
-                                  <div className="flex items-center gap-1 font-sans">
+                                  <div className="flex items-center gap-1 font-sans self-end sm:self-auto shrink-0">
                                     <button
                                       type="button"
                                       onClick={() => openAddTierModal(product.id, size.id)}
@@ -858,9 +858,9 @@ export const PricingManagementTab = ({
 
                                 {/* Tiers inside size */}
                                 {isSizeExpanded && (
-                                  <div className="pl-6 sm:pl-8 space-y-1.5 pt-1.5 pb-1">
+                                  <div className="pl-3 sm:pl-8 space-y-1.5 pt-1.5 pb-1">
                                     {size.tiers.length === 0 ? (
-                                      <div className="text-[11px] text-stone-400 italic py-1 pl-4">
+                                      <div className="text-[11px] text-stone-400 italic py-1 pl-2 sm:pl-4">
                                         No quantity tiers configured. Click "+ Tier" to add.
                                       </div>
                                     ) : (
@@ -869,21 +869,21 @@ export const PricingManagementTab = ({
                                         return (
                                           <div
                                             key={tier.id}
-                                            className="flex items-center justify-between p-1.5 pl-2.5 rounded-lg bg-stone-50 hover:bg-amber-50/70 border border-stone-200/80 transition-colors group/tier"
+                                            className="flex items-center justify-between gap-1 p-1.5 pl-2 rounded-lg bg-stone-50 hover:bg-amber-50/70 border border-stone-200/80 transition-colors group/tier"
                                           >
-                                            <div className="flex items-center gap-2">
-                                              <span className="text-stone-400 select-none">{isLastTier ? '└──' : '├──'}</span>
-                                              <span className="font-semibold text-stone-700 font-sans text-xs">
+                                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap text-xs">
+                                              <span className="text-stone-400 select-none text-[10px]">{isLastTier ? '└──' : '├──'}</span>
+                                              <span className="font-semibold text-stone-700 font-sans">
                                                 {tier.label}
                                               </span>
-                                              <span className="text-stone-400 font-mono text-[11px]">=</span>
-                                              <span className="font-bold text-emerald-700 font-mono text-xs">
+                                              <span className="text-stone-400 font-mono text-[10px]">=</span>
+                                              <span className="font-bold text-emerald-700 font-mono">
                                                 ₱{tier.unitPrice?.toFixed(2)}
                                               </span>
                                               <span className="text-[10px] text-stone-400 font-sans">each</span>
                                             </div>
 
-                                            <div className="flex items-center gap-0.5 opacity-90 group-hover/tier:opacity-100">
+                                            <div className="flex items-center gap-0.5 opacity-90 group-hover/tier:opacity-100 shrink-0">
                                               <button
                                                 type="button"
                                                 onClick={() => openEditTierModal(product.id, size.id, tier)}
@@ -921,22 +921,22 @@ export const PricingManagementTab = ({
                                 return (
                                   <div
                                     key={addon.id}
-                                    className="flex items-center justify-between p-2 rounded-xl bg-amber-50/50 border border-amber-200/70 hover:border-amber-300 transition-colors group/addon"
+                                    className="flex items-center justify-between gap-1 p-2 rounded-xl bg-amber-50/50 border border-amber-200/70 hover:border-amber-300 transition-colors group/addon"
                                   >
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-amber-700 font-bold select-none">{isLastAddon ? '└──' : '├──'}</span>
-                                      <Package className="w-3 h-3 text-amber-700 flex-shrink-0" />
-                                      <span className="font-bold text-amber-950 font-sans text-xs">
+                                    <div className="flex items-center gap-1.5 min-w-0 flex-wrap text-xs">
+                                      <span className="text-amber-700 font-bold select-none text-[10px]">{isLastAddon ? '└──' : '├──'}</span>
+                                      <Package className="w-3 h-3 text-amber-700 shrink-0" />
+                                      <span className="font-bold text-amber-950 font-sans">
                                         {addon.name}
                                       </span>
-                                      <span className="text-stone-400 font-mono text-[11px]">=</span>
-                                      <span className="font-bold text-amber-900 font-mono text-xs">
+                                      <span className="text-stone-400 font-mono text-[10px]">=</span>
+                                      <span className="font-bold text-amber-900 font-mono">
                                         ₱{addon.price?.toFixed(2)}
                                       </span>
                                       <span className="text-[10px] text-stone-400 font-sans">each</span>
                                     </div>
 
-                                    <div className="flex items-center gap-1 font-sans">
+                                    <div className="flex items-center gap-1 font-sans shrink-0">
                                       <button
                                         type="button"
                                         onClick={() => openEditAddonModal(product.id, addon)}
@@ -1039,16 +1039,16 @@ export const PricingManagementTab = ({
               <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
                 Order Quantity (Pcs):
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <input
                   type="number"
                   min="1"
                   step="10"
                   value={simQuantity}
                   onChange={(e) => setSimQuantity(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                  className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white"
+                  className="w-full sm:w-28 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white"
                 />
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   {[50, 100, 200, 250, 300, 500].map((qtyPreset) => (
                     <button
                       key={qtyPreset}
@@ -1171,8 +1171,8 @@ export const PricingManagementTab = ({
       {/* MODAL 1: ADD / EDIT PRODUCT                                */}
       {/* ========================================================== */}
       {productModal.isOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-amber-200 shadow-2xl space-y-4 text-left">
+        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full p-4 sm:p-6 border border-amber-200 shadow-2xl space-y-4 text-left my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h4 className="font-display font-bold text-lg text-stone-900">
                 {productModal.mode === 'create' ? 'Add Product Pricing' : 'Edit Product Pricing'}
@@ -1254,8 +1254,8 @@ export const PricingManagementTab = ({
       {/* MODAL 2: ADD / EDIT SIZE                                   */}
       {/* ========================================================== */}
       {sizeModal.isOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-amber-200 shadow-2xl space-y-4 text-left">
+        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full p-4 sm:p-6 border border-amber-200 shadow-2xl space-y-4 text-left my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h4 className="font-display font-bold text-lg text-stone-900">
                 {sizeModal.mode === 'create' ? 'Add Size' : 'Edit Size'}
@@ -1327,8 +1327,8 @@ export const PricingManagementTab = ({
       {/* MODAL 3: ADD / EDIT QUANTITY TIER                          */}
       {/* ========================================================== */}
       {tierModal.isOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-amber-200 shadow-2xl space-y-4 text-left">
+        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full p-4 sm:p-6 border border-amber-200 shadow-2xl space-y-4 text-left my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h4 className="font-display font-bold text-lg text-stone-900">
                 {tierModal.mode === 'create' ? 'Add Quantity Tier' : 'Edit Quantity Tier'}
@@ -1460,8 +1460,8 @@ export const PricingManagementTab = ({
       {/* MODAL 4: ADD / EDIT ADD-ON                                 */}
       {/* ========================================================== */}
       {addonModal.isOpen && (
-        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-amber-200 shadow-2xl space-y-4 text-left">
+        <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full p-4 sm:p-6 border border-amber-200 shadow-2xl space-y-4 text-left my-auto max-h-[95vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h4 className="font-display font-bold text-lg text-stone-900">
                 {addonModal.mode === 'create' ? 'Add Add-on' : 'Edit Add-on'}
