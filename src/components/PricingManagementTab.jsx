@@ -40,17 +40,8 @@ export const PricingManagementTab = ({
   const [selectedProductFilter, setSelectedProductFilter] = useState('all');
 
   // Expansion state for the hierarchical tree view
-  const [expandedProducts, setExpandedProducts] = useState({
-    pins: true,
-    stickers: true,
-    magnets: false,
-    bookmarks: false,
-  });
-  const [expandedSizes, setExpandedSizes] = useState({
-    'size-25mm': true,
-    'size-32mm': false,
-    'size-stk-2': true,
-  });
+  const [expandedProducts, setExpandedProducts] = useState({});
+  const [expandedSizes, setExpandedSizes] = useState({});
 
   // Modal / Editor States
   // Product Modal
@@ -99,10 +90,10 @@ export const PricingManagementTab = ({
   });
 
   // Live Calculation Simulator State
-  const [simProduct, setSimProduct] = useState(config.products[0]?.id || 'pins');
-  const [simSize, setSimSize] = useState(config.products[0]?.sizes[0]?.name || '25mm');
-  const [simQuantity, setSimQuantity] = useState(250);
-  const [simSelectedAddons, setSimSelectedAddons] = useState(['addon-pkg']);
+  const [simProduct, setSimProduct] = useState(config.products[0]?.id || '');
+  const [simSize, setSimSize] = useState(config.products[0]?.sizes?.[0]?.name || '');
+  const [simQuantity, setSimQuantity] = useState(50);
+  const [simSelectedAddons, setSimSelectedAddons] = useState([]);
 
   // Sync working config if external pricingConfig updates from Firestore
   React.useEffect(() => {
@@ -111,6 +102,33 @@ export const PricingManagementTab = ({
       setConfig(sanitized);
     }
   }, [pricingConfig, hasUnsavedChanges]);
+
+  // Keep Simulator selection valid whenever products or sizes are added/deleted
+  React.useEffect(() => {
+    if (config.products.length === 0) {
+      if (simProduct !== '') setSimProduct('');
+      if (simSize !== '') setSimSize('');
+      if (simSelectedAddons.length > 0) setSimSelectedAddons([]);
+      return;
+    }
+
+    const matchedProd = config.products.find((p) => p.id === simProduct) || config.products[0];
+    if (matchedProd && matchedProd.id !== simProduct) {
+      setSimProduct(matchedProd.id);
+      setSimSize(matchedProd.sizes?.[0]?.name || '');
+      setSimSelectedAddons([]);
+      return;
+    }
+
+    if (matchedProd) {
+      const sizes = matchedProd.sizes || [];
+      if (sizes.length === 0) {
+        if (simSize !== '') setSimSize('');
+      } else if (!sizes.some((s) => s.name === simSize)) {
+        setSimSize(sizes[0].name);
+      }
+    }
+  }, [config.products, simProduct, simSize, simSelectedAddons.length]);
 
   // Toggle product accordion
   const toggleProductExpand = (pId) => {
@@ -130,7 +148,11 @@ export const PricingManagementTab = ({
 
   // Mark changes dirty
   const updateConfig = (newConfig) => {
-    setConfig(newConfig);
+    setConfig({
+      ...newConfig,
+      version: 3,
+      isAdminConfigured: true,
+    });
     setHasUnsavedChanges(true);
   };
 
@@ -138,7 +160,12 @@ export const PricingManagementTab = ({
   const handleSaveAllChanges = async () => {
     try {
       setIsSaving(true);
-      await onSavePricingConfig(config);
+      await onSavePricingConfig({
+        ...config,
+        version: 3,
+        isAdminConfigured: true,
+        updatedAt: new Date().toISOString(),
+      });
       setHasUnsavedChanges(false);
       showToast?.('Pricing configurations saved and published to live store!');
     } catch (err) {
@@ -150,11 +177,18 @@ export const PricingManagementTab = ({
     }
   };
 
-  // Reset to default standard pricing
-  const handleResetToDefaults = () => {
-    if (window.confirm('Reset all product pricing, sizes, tiers, and add-ons to studio defaults?')) {
-      updateConfig(DEFAULT_PRICING_CONFIG);
-      showToast?.('Pricing reset to studio defaults. Click "Save Changes" to publish.');
+  // Clear all configured pricing back to an empty list
+  const handleClearAllPricing = () => {
+    if (config.products.length === 0) return;
+    if (window.confirm('Clear all configured products, sizes, tiers, and add-ons?')) {
+      updateConfig({
+        ...DEFAULT_PRICING_CONFIG,
+        isAdminConfigured: true,
+        updatedAt: new Date().toISOString(),
+        products: [],
+      });
+      setSelectedProductFilter('all');
+      showToast?.('All pricing cleared. Click "Save Changes" to publish.');
     }
   };
 
@@ -196,30 +230,20 @@ export const PricingManagementTab = ({
         category: cat,
         aliases: [cat, name.toLowerCase()],
         description: productModal.description.trim(),
-        sizes: [
-          {
-            id: `size-std-${Date.now()}`,
-            name: 'Standard',
-            basePrice: 15.0,
-            tiers: [
-              { id: `t-1-${Date.now()}`, minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 15.0 },
-              { id: `t-2-${Date.now()}`, minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 13.0 },
-              { id: `t-3-${Date.now()}`, minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 10.0 },
-              { id: `t-4-${Date.now()}`, minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 8.0 },
-            ],
-          },
-        ],
+        sizes: [],
         addons: [],
       };
       updateConfig({
         ...config,
+        isAdminConfigured: true,
         products: [...config.products, newProd],
       });
       setExpandedProducts((prev) => ({ ...prev, [newProd.id]: true }));
-      showToast?.(`Product "${name}" added to pricing.`);
+      showToast?.(`Product "${name}" added. Click "+ Size" or "+ Add-on" to configure pricing.`);
     } else {
       updateConfig({
         ...config,
+        isAdminConfigured: true,
         products: config.products.map((p) =>
           p.id === productModal.productId
             ? {
@@ -237,15 +261,15 @@ export const PricingManagementTab = ({
   };
 
   const handleDeleteProduct = (productId, productName) => {
-    if (config.products.length <= 1) {
-      showToast?.('At least one product pricing category must remain.');
-      return;
-    }
     if (window.confirm(`Delete pricing configuration for "${productName}"?`)) {
       updateConfig({
         ...config,
+        isAdminConfigured: true,
         products: config.products.filter((p) => p.id !== productId),
       });
+      if (selectedProductFilter === productId) {
+        setSelectedProductFilter('all');
+      }
       showToast?.(`Product "${productName}" removed from pricing.`);
     }
   };
@@ -285,17 +309,14 @@ export const PricingManagementTab = ({
       if (p.id !== sizeModal.productId) return p;
 
       if (sizeModal.mode === 'create') {
+        const newSizeId = `size-${Date.now()}`;
         const newSize = {
-          id: `size-${Date.now()}`,
+          id: newSizeId,
           name,
           basePrice,
-          tiers: [
-            { id: `t-a-${Date.now()}`, minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: basePrice },
-            { id: `t-b-${Date.now()}`, minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: Math.max(1, basePrice - 2) },
-            { id: `t-c-${Date.now()}`, minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: Math.max(1, basePrice - 5) },
-            { id: `t-d-${Date.now()}`, minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: Math.max(1, basePrice - 7) },
-          ],
+          tiers: [],
         };
+        setExpandedSizes((prev) => ({ ...prev, [newSizeId]: true }));
         return {
           ...p,
           sizes: [...p.sizes, newSize],
@@ -316,20 +337,16 @@ export const PricingManagementTab = ({
       }
     });
 
-    updateConfig({ ...config, products: updatedProducts });
+    updateConfig({ ...config, isAdminConfigured: true, products: updatedProducts });
     setSizeModal({ ...sizeModal, isOpen: false });
     showToast?.(`Size "${name}" ${sizeModal.mode === 'create' ? 'added' : 'updated'}.`);
   };
 
   const handleDeleteSize = (productId, sizeId, sizeName) => {
-    const product = config.products.find((p) => p.id === productId);
-    if (!product || product.sizes.length <= 1) {
-      showToast?.('Each product must have at least one size.');
-      return;
-    }
     if (window.confirm(`Delete size "${sizeName}"?`)) {
       updateConfig({
         ...config,
+        isAdminConfigured: true,
         products: config.products.map((p) =>
           p.id === productId ? { ...p, sizes: p.sizes.filter((s) => s.id !== sizeId) } : p
         ),
@@ -557,7 +574,7 @@ export const PricingManagementTab = ({
   // SIMULATOR CALCULATION
   // ==========================================
   const currentSimProduct = useMemo(() => {
-    return config.products.find((p) => p.id === simProduct) || config.products[0];
+    return config.products.find((p) => p.id === simProduct) || config.products[0] || null;
   }, [config.products, simProduct]);
 
   const currentSimSizeOptions = useMemo(() => {
@@ -567,12 +584,12 @@ export const PricingManagementTab = ({
   const simResult = useMemo(() => {
     return calculateCustomerPrice(
       config,
-      simProduct,
+      currentSimProduct || simProduct,
       simSize,
       simQuantity,
       simSelectedAddons
     );
-  }, [config, simProduct, simSize, simQuantity, simSelectedAddons]);
+  }, [config, currentSimProduct, simProduct, simSize, simQuantity, simSelectedAddons]);
 
   return (
     <div className="p-3 sm:p-8 space-y-6 sm:space-y-8">
@@ -607,12 +624,13 @@ export const PricingManagementTab = ({
 
           <button
             type="button"
-            onClick={handleResetToDefaults}
-            className="px-3 py-2 text-xs font-semibold rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 flex items-center gap-1.5 transition-all cursor-pointer"
-            title="Reset to standard defaults"
+            onClick={handleClearAllPricing}
+            disabled={config.products.length === 0}
+            className="px-3 py-2 text-xs font-semibold rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Clear all pricing entries"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset Defaults</span>
+            <span className="hidden sm:inline">Clear All</span>
           </button>
 
           <button
@@ -719,9 +737,41 @@ export const PricingManagementTab = ({
               <span>Products Hierarchy</span>
             </div>
 
-            {filteredProducts.length === 0 ? (
-              <div className="text-center py-12 text-stone-400 text-xs italic">
-                No matching product pricing found. Clear the search or click "Add Product".
+            {config.products.length === 0 ? (
+              <div className="text-center py-10 sm:py-12 px-4 space-y-3">
+                <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center mx-auto">
+                  <Layers className="w-5 h-5" />
+                </div>
+                <div className="space-y-1 max-w-sm mx-auto">
+                  <p className="font-display font-bold text-sm text-stone-900">
+                    No product pricing configured yet
+                  </p>
+                  <p className="text-xs text-stone-500 leading-relaxed">
+                    Start by adding a product category (such as Button Pins, Stickers, Magnets, or Bookmarks), then add its sizes, quantity tiers, and add-ons.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={openAddProductModal}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 shadow-2xs transition-all cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Product Pricing</span>
+                </button>
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="text-center py-10 text-stone-500 text-xs space-y-2.5">
+                <p className="italic">No matching product pricing found.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedProductFilter('all');
+                  }}
+                  className="px-3 py-1.5 text-[11px] font-bold rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 cursor-pointer"
+                >
+                  Clear Filter
+                </button>
               </div>
             ) : (
               <div className="space-y-3 sm:space-y-4 font-mono text-xs">
@@ -799,6 +849,29 @@ export const PricingManagementTab = ({
                       {/* Product Children: Sizes & Add-ons */}
                       {isExpanded && (
                         <div className="pl-2 sm:pl-8 space-y-2.5 pt-2">
+                          {product.sizes.length === 0 && (product.addons || []).length === 0 && (
+                            <div className="p-3 rounded-xl bg-amber-50/50 border border-dashed border-amber-200 text-[11px] text-stone-500 flex flex-wrap items-center justify-between gap-2 font-sans">
+                              <span>No sizes or add-ons added yet for this product.</span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => openAddSizeModal(product.id)}
+                                  className="px-2 py-1 text-[11px] font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                  <span>Add Size</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openAddAddonModal(product.id)}
+                                  className="px-2 py-1 text-[11px] font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                  <span>Add Add-on</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
                           {/* Sizes List */}
                           {product.sizes.map((size, sIndex) => {
                             const isLastSize = sIndex === product.sizes.length - 1 && (product.addons || []).length === 0;
@@ -998,21 +1071,24 @@ export const PricingManagementTab = ({
               </label>
               <select
                 value={simProduct}
+                disabled={config.products.length === 0}
                 onChange={(e) => {
                   setSimProduct(e.target.value);
                   const p = config.products.find((prod) => prod.id === e.target.value);
-                  if (p && p.sizes.length > 0) {
-                    setSimSize(p.sizes[0].name);
-                  }
+                  setSimSize(p && p.sizes.length > 0 ? p.sizes[0].name : '');
                   setSimSelectedAddons([]);
                 }}
-                className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white"
+                className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white disabled:opacity-60"
               >
-                {config.products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+                {config.products.length === 0 ? (
+                  <option value="">-- No products added yet --</option>
+                ) : (
+                  config.products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
@@ -1023,14 +1099,19 @@ export const PricingManagementTab = ({
               </label>
               <select
                 value={simSize}
+                disabled={currentSimSizeOptions.length === 0}
                 onChange={(e) => setSimSize(e.target.value)}
-                className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white"
+                className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white disabled:opacity-60"
               >
-                {currentSimSizeOptions.map((s) => (
-                  <option key={s.id} value={s.name}>
-                    {s.name} (Base: ₱{s.basePrice?.toFixed(2)})
-                  </option>
-                ))}
+                {currentSimSizeOptions.length === 0 ? (
+                  <option value="">-- No sizes added yet --</option>
+                ) : (
+                  currentSimSizeOptions.map((s) => (
+                    <option key={s.id} value={s.name}>
+                      {s.name} (Base: ₱{Number(s.basePrice || 0).toFixed(2)})
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
@@ -1116,42 +1197,48 @@ export const PricingManagementTab = ({
               </div>
 
               <div className="space-y-1.5 text-[11px] text-stone-300">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-stone-400">Product:</span>
-                  <span className="text-white font-bold">{simResult.productName}</span>
+                  <span className="text-white font-bold text-right">
+                    {config.products.length === 0 ? '—' : simResult.productName}
+                  </span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-stone-400">Size:</span>
-                  <span className="text-white font-bold">{simResult.sizeName}</span>
+                  <span className="text-white font-bold text-right">
+                    {currentSimSizeOptions.length === 0 ? '—' : simResult.sizeName}
+                  </span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-stone-400">Quantity:</span>
                   <span className="text-white font-bold">{simResult.quantity} pcs</span>
                 </div>
-                <div className="flex justify-between text-amber-300">
+                <div className="flex justify-between gap-2 text-amber-300">
                   <span className="text-stone-400">Price Tier Used:</span>
-                  <span className="font-bold">
-                    {simResult.tierUsed?.label} = ₱{simResult.baseUnitPrice.toFixed(2)}
+                  <span className="font-bold text-right">
+                    {simResult.tierUsed
+                      ? `${simResult.tierUsed.label} = ₱${Number(simResult.baseUnitPrice || 0).toFixed(2)}`
+                      : 'Not configured'}
                   </span>
                 </div>
               </div>
 
               <div className="pt-2 border-t border-stone-800 space-y-1 text-xs">
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-stone-400">Base Price:</span>
                   <span>
-                    {simResult.quantity} × ₱{simResult.baseUnitPrice.toFixed(2)} ={' '}
+                    {simResult.quantity} × ₱{Number(simResult.baseUnitPrice || 0).toFixed(2)} ={' '}
                     <strong className="text-white">{simResult.formattedBaseTotal}</strong>
                   </span>
                 </div>
 
                 {simResult.selectedAddons.length > 0 && (
-                  <div className="flex justify-between text-amber-200">
+                  <div className="flex justify-between gap-2 text-amber-200">
                     <span className="text-stone-400">
                       {simResult.selectedAddons.map((a) => a.name).join(', ')}:
                     </span>
                     <span>
-                      {simResult.quantity} × ₱{simResult.addonUnitPrice.toFixed(2)} ={' '}
+                      {simResult.quantity} × ₱{Number(simResult.addonUnitPrice || 0).toFixed(2)} ={' '}
                       <strong>{simResult.formattedAddonTotal}</strong>
                     </span>
                   </div>

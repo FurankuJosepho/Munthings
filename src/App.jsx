@@ -19,6 +19,7 @@ import { PRODUCTS, REVIEWS } from './data/products.js';
 import defaultCatalogOptions from './data/catalogOptions.json';
 import {
   DEFAULT_PRICING_CONFIG,
+  isUntouchedLegacySeed,
   sanitizePricingConfig,
   calculateCustomerPrice,
 } from './data/pricingConfig.js';
@@ -387,7 +388,11 @@ export default function App() {
         const cached = localStorage.getItem(PRICING_CONFIG_KEY);
         if (cached) {
           const parsed = JSON.parse(cached);
-          if (parsed && Array.isArray(parsed.products) && parsed.products.length > 0) {
+          if (isUntouchedLegacySeed(parsed)) {
+            localStorage.setItem(PRICING_CONFIG_KEY, JSON.stringify(DEFAULT_PRICING_CONFIG));
+            return DEFAULT_PRICING_CONFIG;
+          }
+          if (parsed && Array.isArray(parsed.products)) {
             return sanitizePricingConfig(parsed);
           }
         }
@@ -404,7 +409,17 @@ export default function App() {
         (docSnap) => {
           if (docSnap.exists()) {
             const data = docSnap.data();
-            if (data && Array.isArray(data.products) && data.products.length > 0) {
+            if (isUntouchedLegacySeed(data)) {
+              setPricingConfig(DEFAULT_PRICING_CONFIG);
+              try {
+                localStorage.setItem(PRICING_CONFIG_KEY, JSON.stringify(DEFAULT_PRICING_CONFIG));
+              } catch (e) {}
+              if (currentUser?.isAdmin) {
+                setDoc(doc(db, 'settings', 'pricing_config'), DEFAULT_PRICING_CONFIG).catch((err) => {
+                  console.warn('Migrate untouched legacy pricing config in Firestore error:', err);
+                });
+              }
+            } else if (data && Array.isArray(data.products)) {
               const cleaned = sanitizePricingConfig(data);
               setPricingConfig(cleaned);
               try {
@@ -412,7 +427,7 @@ export default function App() {
               } catch (e) {}
             }
           } else {
-            // Auto-initialize default pricing config in Firestore if admin is logged in
+            // Auto-initialize empty pricing config in Firestore if admin is logged in
             if (currentUser?.isAdmin) {
               setDoc(doc(db, 'settings', 'pricing_config'), DEFAULT_PRICING_CONFIG).catch((err) => {
                 console.warn('Auto-initialize pricing config in Firestore error:', err);
@@ -632,7 +647,7 @@ export default function App() {
     // Calculate database-driven customer price
     const calculated = calculateCustomerPrice(
       pricingConfig,
-      product?.category || product?.name || 'pins',
+      product,
       selectedSize,
       quantityToAdd,
       selectedAddons
@@ -656,7 +671,7 @@ export default function App() {
         // Recalculate tier unit price for new combined quantity
         const recalc = calculateCustomerPrice(
           pricingConfig,
-          product?.category || product?.name || 'pins',
+          product,
           selectedSize,
           newQty,
           selectedAddons
@@ -720,7 +735,7 @@ export default function App() {
       // Dynamically recalculate unit price based on new quantity tier
       const recalc = calculateCustomerPrice(
         pricingConfig,
-        targetItem.product?.category || targetItem.product?.name || 'pins',
+        targetItem.product,
         targetItem.selectedSize,
         newQty,
         addons

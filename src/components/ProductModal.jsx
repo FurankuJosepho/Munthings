@@ -34,16 +34,16 @@ export const ProductModal = ({
     if (product.availableSizes && product.availableSizes.length > 0) {
       return product.availableSizes;
     }
-    if (productPricing.sizes && productPricing.sizes.length > 0) {
+    if (productPricing?.sizes && productPricing.sizes.length > 0) {
       return productPricing.sizes.map((s) => s.name);
     }
-    return ['25mm', '32mm', '44mm', '58mm', '75mm'];
+    return [];
   }, [product, productPricing]);
 
-  // Quantity state for buying items (defaults to 50 pcs or first tier minQty)
-  const defaultMinQty = productPricing.sizes?.[0]?.tiers?.[0]?.minQty || 50;
+  // Quantity state for buying items (defaults to first tier minQty or 1)
+  const defaultMinQty = productPricing?.sizes?.[0]?.tiers?.[0]?.minQty || 1;
   const [quantity, setQuantity] = useState(defaultMinQty);
-  const [selectedSize, setSelectedSize] = useState(availableSizes[0] || '25mm');
+  const [selectedSize, setSelectedSize] = useState(availableSizes[0] || '');
   const [selectedSurface, setSelectedSurface] = useState(product?.availableSurfaces?.[0] || 'Glossy');
   const [selectedAddonIds, setSelectedAddonIds] = useState([]);
   const [showFullTable, setShowFullTable] = useState(false);
@@ -51,9 +51,9 @@ export const ProductModal = ({
 
   // Sync selected size & surface whenever product or availableSizes changes
   useEffect(() => {
-    setSelectedSize(availableSizes[0] || '25mm');
+    setSelectedSize(availableSizes[0] || '');
     setSelectedSurface(product?.availableSurfaces?.[0] || 'Glossy');
-    const firstTierQty = productPricing.sizes?.[0]?.tiers?.[0]?.minQty || 50;
+    const firstTierQty = productPricing?.sizes?.[0]?.tiers?.[0]?.minQty || 1;
     setQuantity(firstTierQty);
     setSelectedAddonIds([]);
   }, [product, availableSizes, productPricing]);
@@ -67,7 +67,7 @@ export const ProductModal = ({
   const pricing = useMemo(() => {
     return calculateCustomerPrice(
       pricingConfig,
-      product.category || product.name || 'pins',
+      product,
       selectedSize,
       quantity,
       selectedAddonIds
@@ -139,7 +139,7 @@ export const ProductModal = ({
               {/* Category & Star Rating */}
               <div className="flex items-center gap-2 text-xs text-stone-500">
                 <span className="text-amber-800 uppercase font-bold tracking-wider text-[10px] sm:text-[11px]">
-                  {productPricing.name || product.category || 'Custom Product'}
+                  {productPricing?.name || product.category || 'Custom Product'}
                 </span>
                 <span aria-hidden="true">·</span>
                 <div className="flex items-center gap-1">
@@ -334,7 +334,7 @@ export const ProductModal = ({
               </div>
 
               {/* 4. Add-ons Configured by Admin for this Product */}
-              {productPricing.addons && productPricing.addons.length > 0 && (
+              {productPricing?.addons && productPricing.addons.length > 0 && (
                 <div className="pt-2 border-t border-amber-100 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-stone-900 uppercase tracking-wider">
@@ -395,7 +395,7 @@ export const ProductModal = ({
               )}
 
               {/* 5. Complete Database-Driven Price Sheet Table */}
-              {productPricing.sizes && productPricing.sizes.length > 0 && (
+              {productPricing?.sizes && productPricing.sizes.length > 0 && (
                 <div className="pt-1">
                   <button
                     type="button"
@@ -403,7 +403,7 @@ export const ProductModal = ({
                     className="text-xs font-bold text-amber-900 hover:text-amber-950 flex items-center gap-1.5 underline decoration-amber-400 underline-offset-4 cursor-pointer"
                   >
                     <Info className="w-3.5 h-3.5 text-amber-600" />
-                    <span>{showFullTable ? 'Hide' : 'View'} Complete {productPricing.name} Price Sheet</span>
+                    <span>{showFullTable ? 'Hide' : 'View'} Complete {productPricing?.name} Price Sheet</span>
                   </button>
 
                   {showFullTable && (
@@ -412,10 +412,10 @@ export const ProductModal = ({
                         <thead>
                           <tr className="bg-amber-100 text-stone-900 font-bold border-b border-amber-200">
                             <th className="p-2">Size</th>
-                            {productPricing.sizes[0]?.tiers?.map((t) => (
+                            {productPricing?.sizes?.[0]?.tiers?.map((t) => (
                               <th key={t.id} className="p-2 whitespace-nowrap">{t.label}</th>
                             ))}
-                            {productPricing.addons && productPricing.addons.length > 0 && (
+                            {productPricing?.addons && productPricing.addons.length > 0 && (
                               <th className="p-2 whitespace-nowrap">Add-Ons</th>
                             )}
                           </tr>

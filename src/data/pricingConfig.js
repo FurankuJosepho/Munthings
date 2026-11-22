@@ -1,251 +1,41 @@
 // Central Database-Driven Pricing Engine for Munthings Studio
-// Stores tiered quantity pricing and add-on structures for Button Pins, Stickers, Magnets, Bookmarks, and Custom items.
+// Starts empty by default so the studio admin can manually configure all products, sizes, quantity tiers, and add-ons.
 
 export const DEFAULT_PRICING_CONFIG = {
-  version: 2,
+  version: 3,
   updatedAt: new Date().toISOString(),
-  products: [
-    {
-      id: 'pins',
-      name: 'Button Pins',
-      category: 'pins',
-      aliases: ['button-pin', 'pins', 'button-pins', 'button pins'],
-      description: 'Tinplate steel handcrafted round button pins with safety lock backs',
-      sizes: [
-        {
-          id: 'size-25mm',
-          name: '25mm',
-          basePrice: 15.0,
-          tiers: [
-            { id: 't-25-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 15.0 },
-            { id: 't-25-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 13.0 },
-            { id: 't-25-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 10.0 },
-            { id: 't-25-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 8.0 },
-          ],
-        },
-        {
-          id: 'size-32mm',
-          name: '32mm',
-          basePrice: 18.0,
-          tiers: [
-            { id: 't-32-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 18.0 },
-            { id: 't-32-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 15.0 },
-            { id: 't-32-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 13.0 },
-            { id: 't-32-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 10.0 },
-          ],
-        },
-        {
-          id: 'size-44mm',
-          name: '44mm',
-          basePrice: 23.0,
-          tiers: [
-            { id: 't-44-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 23.0 },
-            { id: 't-44-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 20.0 },
-            { id: 't-44-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 18.0 },
-            { id: 't-44-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 15.0 },
-          ],
-        },
-        {
-          id: 'size-58mm',
-          name: '58mm',
-          basePrice: 25.0,
-          tiers: [
-            { id: 't-58-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 25.0 },
-            { id: 't-58-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 23.0 },
-            { id: 't-58-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 20.0 },
-            { id: 't-58-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 18.0 },
-          ],
-        },
-        {
-          id: 'size-75mm',
-          name: '75mm',
-          basePrice: 38.0,
-          tiers: [
-            { id: 't-75-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 38.0 },
-            { id: 't-75-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 35.0 },
-            { id: 't-75-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 32.0 },
-            { id: 't-75-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 30.0 },
-          ],
-        },
-      ],
-      addons: [
-        {
-          id: 'addon-pkg',
-          name: 'Individual Packaging',
-          price: 5.0,
-          description: 'Sealed clear sleeve & custom Munthings backing card',
-        },
-      ],
-    },
-    {
-      id: 'stickers',
-      name: 'Stickers',
-      category: 'stickers',
-      aliases: ['sticker', 'vinyl stickers', 'vinyl-stickers', 'die-cut stickers'],
-      description: 'Waterproof scratch-resistant vinyl decals with satin UV shield',
-      sizes: [
-        {
-          id: 'size-stk-1.5',
-          name: '1.5 x 1.5 in',
-          basePrice: 10.0,
-          tiers: [
-            { id: 't-stk-15-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 10.0 },
-            { id: 't-stk-15-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 8.0 },
-            { id: 't-stk-15-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 7.0 },
-            { id: 't-stk-15-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 5.0 },
-          ],
-        },
-        {
-          id: 'size-stk-2',
-          name: '2 x 2 in',
-          basePrice: 15.0,
-          tiers: [
-            { id: 't-stk-2-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 15.0 },
-            { id: 't-stk-2-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 12.0 },
-            { id: 't-stk-2-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 10.0 },
-            { id: 't-stk-2-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 8.0 },
-          ],
-        },
-        {
-          id: 'size-stk-2.5',
-          name: '2.5 x 2.5 in',
-          basePrice: 20.0,
-          tiers: [
-            { id: 't-stk-25-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 20.0 },
-            { id: 't-stk-25-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 17.0 },
-            { id: 't-stk-25-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 15.0 },
-            { id: 't-stk-25-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 12.0 },
-          ],
-        },
-        {
-          id: 'size-stk-3',
-          name: '3 x 3 in',
-          basePrice: 25.0,
-          tiers: [
-            { id: 't-stk-3-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 25.0 },
-            { id: 't-stk-3-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 22.0 },
-            { id: 't-stk-3-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 19.0 },
-            { id: 't-stk-3-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 16.0 },
-          ],
-        },
-      ],
-      addons: [
-        {
-          id: 'addon-holo',
-          name: 'Holographic Laminate',
-          price: 3.0,
-          description: 'Rainbow prism refractive finish',
-        },
-        {
-          id: 'addon-header',
-          name: 'Header Card Packaging',
-          price: 4.0,
-          description: 'Custom retail card topper with hang-hole',
-        },
-      ],
-    },
-    {
-      id: 'magnets',
-      name: 'Magnets',
-      category: 'magnets',
-      aliases: ['ref magnets', 'magnet', 'ref-magnets', 'refrigerator magnets'],
-      description: 'Strong full-back magnetic sheet with vibrant gloss print',
-      sizes: [
-        {
-          id: 'size-mag-2',
-          name: '2 x 2 in',
-          basePrice: 25.0,
-          tiers: [
-            { id: 't-mag-2-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 25.0 },
-            { id: 't-mag-2-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 22.0 },
-            { id: 't-mag-2-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 19.0 },
-            { id: 't-mag-2-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 16.0 },
-          ],
-        },
-        {
-          id: 'size-mag-2.5',
-          name: '2.5 x 2.5 in',
-          basePrice: 30.0,
-          tiers: [
-            { id: 't-mag-25-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 30.0 },
-            { id: 't-mag-25-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 26.0 },
-            { id: 't-mag-25-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 23.0 },
-            { id: 't-mag-25-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 20.0 },
-          ],
-        },
-        {
-          id: 'size-mag-3',
-          name: '3 x 3 in',
-          basePrice: 35.0,
-          tiers: [
-            { id: 't-mag-3-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 35.0 },
-            { id: 't-mag-3-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 31.0 },
-            { id: 't-mag-3-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 28.0 },
-            { id: 't-mag-3-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 24.0 },
-          ],
-        },
-      ],
-      addons: [
-        {
-          id: 'addon-mag-sleeve',
-          name: 'Protective Sleeve Packaging',
-          price: 5.0,
-          description: 'Individual crystal-clear protective sleeve with backing',
-        },
-      ],
-    },
-    {
-      id: 'bookmarks',
-      name: 'Bookmarks',
-      category: 'bookmarks',
-      aliases: ['bookmark', 'paper bookmarks', 'laminated bookmarks'],
-      description: 'Heavy 350gsm art cardstock with rounded corners and double-sided print',
-      sizes: [
-        {
-          id: 'size-bm-2x6',
-          name: '2 x 6 in',
-          basePrice: 20.0,
-          tiers: [
-            { id: 't-bm-26-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 20.0 },
-            { id: 't-bm-26-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 17.0 },
-            { id: 't-bm-26-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 14.0 },
-            { id: 't-bm-26-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 11.0 },
-          ],
-        },
-        {
-          id: 'size-bm-25x7',
-          name: '2.5 x 7 in',
-          basePrice: 25.0,
-          tiers: [
-            { id: 't-bm-257-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 25.0 },
-            { id: 't-bm-257-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 21.0 },
-            { id: 't-bm-257-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 18.0 },
-            { id: 't-bm-257-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 15.0 },
-          ],
-        },
-      ],
-      addons: [
-        {
-          id: 'addon-tassel',
-          name: 'Silk Tassel Ribbon',
-          price: 6.0,
-          description: 'Braided silky tassel with reinforced metal eyelet',
-        },
-        {
-          id: 'addon-bm-sleeve',
-          name: 'Plastic Sleeving',
-          price: 4.0,
-          description: 'Individual protective acetate sleeve',
-        },
-      ],
-    },
-  ],
+  isAdminConfigured: false,
+  products: [],
 };
 
-// Validate and clean pricing configuration structure
+// Detect legacy auto-seeded v2 default data that was not explicitly created/saved by the admin
+export const isUntouchedLegacySeed = (cfg) => {
+  if (!cfg || !Array.isArray(cfg.products)) return false;
+  if (cfg.isAdminConfigured === true) return false;
+  if (cfg.version !== 2 && cfg.version !== undefined) return false;
+  const ids = cfg.products.map((p) => p?.id);
+  return (
+    ids.length === 4 &&
+    ids[0] === 'pins' &&
+    ids[1] === 'stickers' &&
+    ids[2] === 'magnets' &&
+    ids[3] === 'bookmarks'
+  );
+};
+
+// Validate and clean pricing configuration structure (allowing empty products array)
 export const sanitizePricingConfig = (cfg) => {
-  if (!cfg || !Array.isArray(cfg.products) || cfg.products.length === 0) {
+  if (!cfg || !Array.isArray(cfg.products)) {
     return DEFAULT_PRICING_CONFIG;
+  }
+
+  if (cfg.products.length === 0) {
+    return {
+      version: cfg.version || 3,
+      updatedAt: cfg.updatedAt || new Date().toISOString(),
+      isAdminConfigured: Boolean(cfg.isAdminConfigured),
+      products: [],
+    };
   }
 
   const cleanProducts = cfg.products.map((p, pIdx) => {
@@ -312,27 +102,41 @@ export const sanitizePricingConfig = (cfg) => {
   });
 
   return {
-    version: cfg.version || 2,
+    version: cfg.version || 3,
     updatedAt: cfg.updatedAt || new Date().toISOString(),
+    isAdminConfigured: Boolean(cfg.isAdminConfigured),
     products: cleanProducts,
   };
 };
 
+// Format Peso currency helper
+const formatPeso = (amount) =>
+  `₱${Number(amount || 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
 // Locate a product's pricing configuration by category, id, or name
 export const findProductPricing = (pricingConfig, productOrCategory) => {
   const config = sanitizePricingConfig(pricingConfig);
-  if (!productOrCategory) return config.products[0];
+  if (config.products.length === 0) return null;
+  if (!productOrCategory) return config.products[0] || null;
 
-  const searchTarget = typeof productOrCategory === 'string'
-    ? productOrCategory.toLowerCase().trim()
-    : String(
-        productOrCategory.category ||
-        productOrCategory.id ||
-        productOrCategory.name ||
-        ''
-      ).toLowerCase().trim();
+  const searchTarget =
+    typeof productOrCategory === 'string'
+      ? productOrCategory.toLowerCase().trim()
+      : String(
+          productOrCategory.category ||
+            productOrCategory.id ||
+            productOrCategory.name ||
+            ''
+        )
+          .toLowerCase()
+          .trim();
 
-  // 1. Direct match on ID or Category
+  if (!searchTarget) return config.products[0] || null;
+
+  // 1. Direct match on ID, Category, Name, or Aliases
   let matched = config.products.find(
     (p) =>
       p.id.toLowerCase() === searchTarget ||
@@ -356,26 +160,16 @@ export const findProductPricing = (pricingConfig, productOrCategory) => {
     );
   });
 
-  return matched || config.products[0];
+  return matched || null;
 };
 
 // Locate a size pricing entry inside a product pricing block
 export const findSizePricing = (productPricing, sizeName) => {
   if (!productPricing || !Array.isArray(productPricing.sizes) || productPricing.sizes.length === 0) {
-    return {
-      id: 'default-size',
-      name: sizeName || 'Standard',
-      basePrice: 15.0,
-      tiers: [
-        { id: 'def-1', minQty: 50, maxQty: 100, label: '50-100 pcs', unitPrice: 15.0 },
-        { id: 'def-2', minQty: 200, maxQty: 299, label: '200 pcs', unitPrice: 13.0 },
-        { id: 'def-3', minQty: 300, maxQty: 499, label: '300 pcs', unitPrice: 10.0 },
-        { id: 'def-4', minQty: 500, maxQty: null, label: '500+ pcs', unitPrice: 8.0 },
-      ],
-    };
+    return null;
   }
 
-  if (!sizeName) return productPricing.sizes[0];
+  if (!sizeName) return productPricing.sizes[0] || null;
 
   const cleanTarget = String(sizeName).toLowerCase().trim();
   const found = productPricing.sizes.find(
@@ -385,7 +179,7 @@ export const findSizePricing = (productPricing, sizeName) => {
       s.name.toLowerCase().replace(/\s+/g, '') === cleanTarget.replace(/\s+/g, '')
   );
 
-  return found || productPricing.sizes[0];
+  return found || productPricing.sizes[0] || null;
 };
 
 /**
@@ -410,13 +204,50 @@ export const calculateCustomerPrice = (
   selectedAddonIds = []
 ) => {
   const prodConfig = findProductPricing(pricingConfig, productOrCategory);
-  const sizeConfig = findSizePricing(prodConfig, sizeName);
   const qty = Math.max(1, parseInt(quantity, 10) || 1);
 
+  // Extract optional fallback unit price from product object if not configured in Pricing Management yet
+  const fallbackUnitPrice =
+    typeof productOrCategory === 'object' && productOrCategory !== null
+      ? typeof productOrCategory.price === 'number' && !isNaN(productOrCategory.price)
+        ? productOrCategory.price
+        : parseFloat(String(productOrCategory.price || '').replace(/[^\d.]/g, '')) || 0
+      : 0;
+
+  if (!prodConfig) {
+    const baseUnitPrice = fallbackUnitPrice;
+    const baseTotal = qty * baseUnitPrice;
+    return {
+      isConfigured: false,
+      productName:
+        typeof productOrCategory === 'object' && productOrCategory !== null
+          ? productOrCategory.name || productOrCategory.category || 'Product'
+          : String(productOrCategory || 'No Product Configured'),
+      productId: null,
+      sizeName: sizeName || 'Standard',
+      sizeId: null,
+      quantity: qty,
+      tierUsed: null,
+      baseUnitPrice,
+      baseTotal,
+      selectedAddons: [],
+      addonUnitPrice: 0,
+      addonTotal: 0,
+      totalUnitPrice: baseUnitPrice,
+      grandTotal: baseTotal,
+      formattedBaseTotal: formatPeso(baseTotal),
+      formattedAddonTotal: formatPeso(0),
+      formattedGrandTotal: formatPeso(baseTotal),
+    };
+  }
+
+  const sizeConfig = findSizePricing(prodConfig, sizeName);
+
   // Find the appropriate quantity tier
-  const tiers = Array.isArray(sizeConfig.tiers) && sizeConfig.tiers.length > 0
-    ? [...sizeConfig.tiers].sort((a, b) => a.minQty - b.minQty)
-    : [];
+  const tiers =
+    sizeConfig && Array.isArray(sizeConfig.tiers) && sizeConfig.tiers.length > 0
+      ? [...sizeConfig.tiers].sort((a, b) => a.minQty - b.minQty)
+      : [];
 
   let tierUsed = null;
 
@@ -436,7 +267,11 @@ export const calculateCustomerPrice = (
     }
   }
 
-  const baseUnitPrice = tierUsed ? tierUsed.unitPrice : sizeConfig.basePrice || 15.0;
+  const baseUnitPrice = tierUsed
+    ? tierUsed.unitPrice
+    : sizeConfig
+      ? sizeConfig.basePrice || 0
+      : fallbackUnitPrice;
   const baseTotal = qty * baseUnitPrice;
 
   // Compute add-ons
@@ -465,13 +300,14 @@ export const calculateCustomerPrice = (
   const grandTotal = baseTotal + addonTotal;
 
   return {
+    isConfigured: Boolean(sizeConfig),
     productName: prodConfig.name,
     productId: prodConfig.id,
-    sizeName: sizeConfig.name,
-    sizeId: sizeConfig.id,
+    sizeName: sizeConfig ? sizeConfig.name : sizeName || 'No Size Configured',
+    sizeId: sizeConfig ? sizeConfig.id : null,
     quantity: qty,
     tierUsed: tierUsed || {
-      label: 'Standard Rate',
+      label: sizeConfig ? 'Base Rate' : 'No Size Configured',
       minQty: 1,
       maxQty: null,
       unitPrice: baseUnitPrice,
@@ -483,10 +319,9 @@ export const calculateCustomerPrice = (
     addonTotal,
     totalUnitPrice,
     grandTotal,
-    // Formatted strings with peso sign
-    formattedBaseTotal: `₱${baseTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-    formattedAddonTotal: `₱${addonTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-    formattedGrandTotal: `₱${grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    formattedBaseTotal: formatPeso(baseTotal),
+    formattedAddonTotal: formatPeso(addonTotal),
+    formattedGrandTotal: formatPeso(grandTotal),
   };
 };
 
@@ -512,13 +347,20 @@ export const calculateButtonPinPrice = (size, quantity = 50, includePackaging = 
 // Generate an official price table array from pricing config for display
 export const getPricingMatrixForProduct = (pricingConfig, productOrCategory) => {
   const prodConfig = findProductPricing(pricingConfig, productOrCategory);
+  if (!prodConfig) {
+    return {
+      product: null,
+      matrix: {},
+    };
+  }
+
   const matrix = {};
 
   (prodConfig.sizes || []).forEach((size) => {
     matrix[size.name] = {
       basePrice: size.basePrice,
       tiers: size.tiers || [],
-      packagingAddon: prodConfig.addons?.[0]?.price || 5.0,
+      packagingAddon: prodConfig.addons?.[0]?.price || 0,
       addons: prodConfig.addons || [],
     };
   });
@@ -532,6 +374,8 @@ export const getPricingMatrixForProduct = (pricingConfig, productOrCategory) => 
 // Compute dynamic price range string for product cards (e.g. "₱8.00 – ₱38.00")
 export const getPriceRangeFromConfig = (pricingConfig, productOrCategory) => {
   const prodConfig = findProductPricing(pricingConfig, productOrCategory);
+  if (!prodConfig) return '';
+
   const allPrices = [];
 
   (prodConfig.sizes || []).forEach((s) => {
@@ -541,7 +385,7 @@ export const getPriceRangeFromConfig = (pricingConfig, productOrCategory) => {
     });
   });
 
-  if (allPrices.length === 0) return '₱15.00 – ₱38.00';
+  if (allPrices.length === 0) return '';
 
   const minP = Math.min(...allPrices);
   const maxP = Math.max(...allPrices);
