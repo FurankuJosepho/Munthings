@@ -81,7 +81,16 @@ export const ProfileModal = ({
       const user = await signInWithGoogle();
       if (user) {
         const cleanUid = String(user.uid).replace(/^;/, '').trim();
-        if (cleanUid !== 'lxumuDReWmMb1UAi3wGKSoM4nTr2') {
+        const email = String(user.email || '').toLowerCase().trim();
+        const allowedUids = [
+          'lxumuDReWmMb1UAi3wGKSoM4nTr2',
+          '2J6ZQvNtH3YQYNCW5Jm0B16clWi1',
+        ];
+        const allowedEmails = [
+          'frank25garcia28@gmail.com',
+          'frank21garcia29@gmail.com',
+        ];
+        if (!allowedUids.includes(cleanUid) && !allowedEmails.includes(email)) {
           console.warn('Unauthorized login attempt:', user.email, user.uid);
           await logoutUser();
           onClose();
@@ -384,7 +393,7 @@ export const ProfileModal = ({
                 <span>Administrator Access Policy</span>
               </div>
               <p className="text-[11px] text-stone-500 leading-normal">
-                Only the designated studio administrator (UID: <span className="font-mono text-stone-700 font-bold">lxumuDReWmMb1UAi3wGKSoM4nTr2</span>) has authorization to access the admin page and manage shop products.
+                Only designated studio administrators (UIDs: <span className="font-mono text-stone-700 font-bold">lxumuDReWmMb1UAi3wGKSoM4nTr2</span>, <span className="font-mono text-stone-700 font-bold">2J6ZQvNtH3YQYNCW5Jm0B16clWi1</span>) have authorization to access the admin page and manage shop products.
               </p>
             </div>
           </div>
@@ -402,7 +411,7 @@ export const ProfileModal = ({
                 You are currently signed in as <strong className="font-semibold text-stone-900">{currentUser.email}</strong> (<span className="font-mono text-[11px] text-stone-500">UID: {currentUser.uid}</span>).
               </p>
               <p className="text-[11px] text-stone-600 leading-normal">
-                This account is not authorized to access the studio administration page. Admin access is strictly reserved for user ID <span className="font-mono text-amber-900 font-bold bg-amber-100/70 px-1 py-0.5 rounded">lxumuDReWmMb1UAi3wGKSoM4nTr2</span>.
+                This account is not authorized to access the studio administration page. Admin access is strictly reserved for designated studio administrator UIDs (<span className="font-mono text-amber-900 font-bold bg-amber-100/70 px-1 py-0.5 rounded">lxumuDReWmMb1UAi3wGKSoM4nTr2</span>, <span className="font-mono text-amber-900 font-bold bg-amber-100/70 px-1 py-0.5 rounded">2J6ZQvNtH3YQYNCW5Jm0B16clWi1</span>).
               </p>
             </div>
 

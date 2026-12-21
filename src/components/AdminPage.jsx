@@ -30,6 +30,14 @@ import { signInWithGoogle, logoutUser } from '../lib/firebase.js';
 import defaultCatalogOptions from '../data/catalogOptions.json';
 
 export const ADMIN_UID = 'lxumuDReWmMb1UAi3wGKSoM4nTr2';
+export const ADMIN_UIDS = [
+  'lxumuDReWmMb1UAi3wGKSoM4nTr2',
+  '2J6ZQvNtH3YQYNCW5Jm0B16clWi1',
+];
+export const ADMIN_EMAILS = [
+  'frank25garcia28@gmail.com',
+  'frank21garcia29@gmail.com',
+];
 
 export const FIRESTORE_RULES_CODE = `rules_version = '2';
 service cloud.firestore {
@@ -43,8 +51,9 @@ service cloud.firestore {
       return isSignedIn() && (
         request.auth.uid == 'lxumuDReWmMb1UAi3wGKSoM4nTr2'
         || request.auth.uid == ';lxumuDReWmMb1UAi3wGKSoM4nTr2'
-        || ('email' in request.auth.token && request.auth.token.email == 'frank25garcia28@gmail.com')
-        || ('email' in request.auth.token && request.auth.token.email == 'frank21garcia29@gmail.com')
+        || request.auth.uid == '2J6ZQvNtH3YQYNCW5Jm0B16clWi1'
+        || ('email' in request.auth.token && request.auth.token.email_verified == true && request.auth.token.email == 'frank25garcia28@gmail.com')
+        || ('email' in request.auth.token && request.auth.token.email_verified == true && request.auth.token.email == 'frank21garcia29@gmail.com')
       );
     }
 
@@ -474,7 +483,8 @@ export const AdminPage = ({
       if (user) {
         const cleanUid = String(user.uid || '').replace(/^;/, '').trim();
         const email = String(user.email || '').toLowerCase().trim();
-        const isAdminUser = cleanUid === ADMIN_UID || email === 'frank25garcia28@gmail.com';
+        const isAdminUser =
+          ADMIN_UIDS.includes(cleanUid) || ADMIN_EMAILS.includes(email);
         if (!isAdminUser) {
           // Immediately log out non-admin user
           console.warn('Unauthorized user attempted admin login:', user.email, user.uid);
@@ -645,7 +655,8 @@ export const AdminPage = ({
 
   const isAdminAuthenticated = Boolean(
     currentUser?.isAdmin ||
-    String(currentUser?.uid || '').replace(/^;/, '').trim() === ADMIN_UID
+    ADMIN_UIDS.includes(String(currentUser?.uid || '').replace(/^;/, '').trim()) ||
+    ADMIN_EMAILS.includes(String(currentUser?.email || '').toLowerCase().trim())
   );
 
   return (

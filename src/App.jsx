@@ -40,17 +40,25 @@ const CUSTOM_PRODUCTS_KEY = 'munthings_custom_products';
 const CUSTOM_REVIEWS_KEY = 'munthings_custom_reviews';
 const PRICING_CONFIG_KEY = 'munthings_pricing_config';
 
-// Designated Studio Administrator UID (strictly lxumuDReWmMb1UAi3wGKSoM4nTr2)
+// Designated Studio Administrator UIDs and Emails
 export const ADMIN_UID = 'lxumuDReWmMb1UAi3wGKSoM4nTr2';
+export const ADMIN_UIDS = [
+  'lxumuDReWmMb1UAi3wGKSoM4nTr2',
+  '2J6ZQvNtH3YQYNCW5Jm0B16clWi1',
+];
+export const ADMIN_EMAILS = [
+  'frank25garcia28@gmail.com',
+  'frank21garcia29@gmail.com',
+];
 
 export const checkIsAdmin = (user) => {
   if (!user) return false;
   const cleanUid = String(user.uid || '').replace(/^;/, '').trim();
   const email = String(user.email || '').toLowerCase().trim();
   return (
-    cleanUid === ADMIN_UID ||
-    user.uid === `;${ADMIN_UID}` ||
-    email === 'frank25garcia28@gmail.com'
+    ADMIN_UIDS.includes(cleanUid) ||
+    ADMIN_UIDS.some((uid) => user.uid === `;${uid}`) ||
+    ADMIN_EMAILS.includes(email)
   );
 };
 
@@ -233,7 +241,7 @@ export default function App() {
           return;
         }
 
-        // Verified Studio Admin UID: lxumuDReWmMb1UAi3wGKSoM4nTr2
+        // Verified Studio Admin
         const userInfo = {
           uid: user.uid,
           email: user.email,
