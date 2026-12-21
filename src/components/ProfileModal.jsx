@@ -89,6 +89,7 @@ export const ProfileModal = ({
         const allowedEmails = [
           'frank25garcia28@gmail.com',
           'frank21garcia29@gmail.com',
+          'munthingsbybarthsstudio@gmail.com',
         ];
         if (!allowedUids.includes(cleanUid) && !allowedEmails.includes(email)) {
           console.warn('Unauthorized login attempt:', user.email, user.uid);

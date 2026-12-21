@@ -49,6 +49,7 @@ export const ADMIN_UIDS = [
 export const ADMIN_EMAILS = [
   'frank25garcia28@gmail.com',
   'frank21garcia29@gmail.com',
+  'munthingsbybarthsstudio@gmail.com',
 ];
 
 export const checkIsAdmin = (user) => {

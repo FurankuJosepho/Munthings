@@ -37,6 +37,7 @@ export const ADMIN_UIDS = [
 export const ADMIN_EMAILS = [
   'frank25garcia28@gmail.com',
   'frank21garcia29@gmail.com',
+  'munthingsbybarthsstudio@gmail.com',
 ];
 
 export const FIRESTORE_RULES_CODE = `rules_version = '2';
@@ -54,6 +55,7 @@ service cloud.firestore {
         || request.auth.uid == '2J6ZQvNtH3YQYNCW5Jm0B16clWi1'
         || ('email' in request.auth.token && request.auth.token.email_verified == true && request.auth.token.email == 'frank25garcia28@gmail.com')
         || ('email' in request.auth.token && request.auth.token.email_verified == true && request.auth.token.email == 'frank21garcia29@gmail.com')
+        || ('email' in request.auth.token && request.auth.token.email_verified == true && request.auth.token.email == 'munthingsbybarthsstudio@gmail.com')
       );
     }
 
